@@ -69,7 +69,7 @@ function moEmail(body, ctx) {
     <div class="pbox">
     <h3><i class="fa-solid fa-calendar-check"></i> ${tr ? 'نشرة المدربين المسجلين' : 'نشرة الجمهور (غير المسجلين)'} - قالب جاهز للجيميل</h3>
     <p class="small muted">${tr
-      ? 'موجّهة لمن سجّل فعلاً، بلا دعاية ولا تسجيل ولا مزايا ولا أسعار: أرقام الشهر، وأين يجد الفرص والوظائف في حسابه، وأكثر الموضوعات طلباً، وأخبار زملائه، مع دعوة لكتابة خبره. التخاطب يُخصَّص باسم كل مدرب عند الإرسال من المنصة.'
+      ? 'موجّهة لمن سجّل فعلاً، بلا دعاية ولا تسجيل ولا مزايا ولا أسعار: أرقام الشهر، وأين يجد الفرص والوظائف في حسابه، وأكثر الموضوعات طلباً، وأخبار زملائه، مع دعوة لكتابة خبره. زر «إنشاء مسودة في Gmail» يحفظها مسودة في بريد المنصة وفي BCC إيميلات كل المدربين المسجلين (الشهر المجاني ومن انتهت تجربتهم)، لتفتحها من Gmail وترسلها.'
       : 'موجّهة لمن لم يسجّل: زيارات الشهر والإجمالي، فرص التعاون والوظائف، مجالات التدريب المطلوبة، أخبار المدربين، ثم مزايا المنصة وحساب المدرب ونموذج البطاقة، وزر «سجّل كمدرب سعودي» يتكرر خلالها.'}</p>
     <button class="btn primary" id="mm-gen"><i class="fa-solid fa-wand-magic-sparkles"></i> توليد الرسالة</button>
     <div id="mm-out" style="margin-top:12px"></div>
@@ -86,12 +86,33 @@ function moEmail(body, ctx) {
   const show = doc => {
     const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts());
     $('#mm-out', body).innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><b>الموضوع:</b> <span>${esc(doc.subject)}</span></div>
+      ${tr ? `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn gold" id="mm-draft"><i class="fa-brands fa-google"></i> إنشاء مسودة في Gmail (BCC لكل المدربين المسجلين)</button></div><div id="mm-draft-st" class="small" style="margin-bottom:8px"></div>` : ''}
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn primary" id="mm-copy"><i class="fa-regular fa-copy"></i> نسخ الرسالة بتصميمها (للصقها في Gmail)</button>
         <button class="btn" id="mm-html"><i class="fa-solid fa-code"></i> نسخ كود HTML</button><button class="btn" id="mm-subj"><i class="fa-solid fa-heading"></i> نسخ الموضوع</button>
         <button class="btn" id="mm-send"><i class="fa-solid fa-paper-plane"></i> فتحها للإرسال من المنصة</button></div>
       <iframe id="mm-frame" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>`;
     $('#mm-frame', body).srcdoc = html;
     $('#mm-copy', body).onclick = async () => toast((await K.copyRich(html, mailPlain(doc, vars))) ? 'نُسخت الرسالة بتصميمها: افتح Gmail والصقها (Ctrl+V) في نص الرسالة' : 'تعذّر النسخ تلقائياً: حدّد المعاينة وانسخها يدوياً', 'ok');
+    if (tr) $('#mm-draft', body).onclick = async ev => {
+      const btn = ev.currentTarget, st = $('#mm-draft-st', body);
+      if (!Automation.on) return toast('الربط مع Apps Script غير مفعّل (automationUrl في js/config.js)', 'error');
+      if (!await confirmBox(`ستُنشأ <b>مسودة في Gmail بريد المنصة</b> بهذه الرسالة، وفي خانة <b>BCC</b> إيميلات كل المدربين المسجلين (بمن فيهم الشهر المجاني ومن انتهت تجربتهم، عدا المخفيين يدوياً ومن ألغوا الاشتراك). لن يُرسل شيء قبل أن تفتح المسودة وترسلها من Gmail.`, { ok: 'إنشاء المسودة' })) return;
+      const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الإنشاء في Gmail…'; st.innerHTML = '';
+      try {
+        const id = await Store.pushConfirmed('monthlyDrafts', { ts: Date.now(), ym: Y.ym, subject: doc.subject, html, plain: mailPlain(doc, vars) });
+        if (!id) throw new Error('تعذّر حفظ الرسالة في القاعدة');
+        await Automation.notify('draft', id);
+        let r = null;
+        for (let i = 0; i < 40 && !(r && r.doneAt); i++) { await new Promise(res => setTimeout(res, 3000)); r = await Store.readOnce(`monthlyDrafts/${id}`); }
+        if (r && r.ok) {
+          const s = r.stats || {}; Security.log('إنشاء مسودة النشرة الشهرية في Gmail', `${Y.ym} · ${r.bcc} مستلماً`);
+          st.innerHTML = `<div class="banner ok"><i class="fa-solid fa-circle-check"></i><span>أُنشئت ${r.drafts > 1 ? `<b class="num">${r.drafts}</b> مسودات` : 'المسودة'} في Gmail، وفي BCC <b class="num">${r.bcc}</b> مدرباً${s.trial ? ` (منهم <b class="num">${s.trial}</b> في التجربة المجانية، و<b class="num">${s.trialEnded || 0}</b> انتهت تجربتهم)` : ''}. لم يُشمل: ${s.hidden || 0} مخفي يدوياً، ${s.optOut || 0} ألغوا الاشتراك، ${s.noEmail || 0} بلا بريد. افتح <b>المسودات</b> في Gmail وراجعها ثم أرسلها${r.drafts > 1 ? ' (كل مسودة لجزء من المدربين، فأرسلها كلها)' : ''}.</span></div>`;
+          toast('أُنشئت المسودة في Gmail');
+        } else if (r && r.doneAt) throw new Error(r.error || 'فشل إنشاء المسودة');
+        else st.innerHTML = '<div class="banner warn"><i class="fa-solid fa-hourglass-half"></i><span>لم يصل تأكيد الإنشاء بعد. افتح مسودات Gmail للتحقق قبل إعادة المحاولة حتى لا تتكرر المسودة.</span></div>';
+      } catch (e) { st.innerHTML = `<div class="banner warn"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(e.message || e)}. تأكد أنك نسخت <code>Daily.gs</code> و<code>Code.gs</code> المحدّثين إلى Apps Script ونشرت نسخة جديدة من تطبيق الويب.</span></div>`; }
+      btn.disabled = false; btn.innerHTML = label;
+    };
     $('#mm-html', body).onclick = () => copyText(html, 'نُسخ كود HTML');
     $('#mm-subj', body).onclick = () => copyText(doc.subject, 'نُسخ الموضوع');
     $('#mm-send', body).onclick = async () => {
