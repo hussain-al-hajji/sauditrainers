@@ -13,6 +13,8 @@ function aTemplates(main) {
     <div class="pbox"><h3><i class="fa-solid fa-building-columns"></i>بيانات السداد</h3>
       <p class="muted small">تظهر في رسالة القبول المبدئي بدل المتغير {bank}. تُحفظ للإدارة فقط ولا تظهر في الموقع.</p>
       <label class="field"><span>الحساب البنكي (اسم البنك، اسم الحساب، الآيبان)</span><textarea id="bank" dir="rtl" style="min-height:100px" placeholder="البنك: ...&#10;اسم الحساب: ...&#10;الآيبان: SA...">${esc(Store.get('settings/payment/bank') || '')}</textarea></label>
+      <label class="field"><span>الآيبان (يظهر في نافذة سداد المدرب بزر نسخ؛ إن تُرك فارغاً يُستخرج من النص أعلاه)</span><input type="text" id="iban" dir="ltr" maxlength="40" placeholder="SA0000000000000000000000" value="${esc((Store.get('paymentInfo') || {}).iban || '')}"></label>
+      <p class="small muted">تظهر هذه البيانات أيضاً للمدرب المنتهية تجربته داخل نافذة السداد، ولا تظهر للزوار.</p>
       <p class="small muted">المبلغ ومدة الاشتراك وتعليمات السداد من «المحتوى العام ← التسجيل والرسوم» (الحالي: <b class="num">${esc(Data.content().join.fee)}</b> ريال، ${esc(Data.content().join.period)}).</p>
       <button class="btn primary sm" id="sb">حفظ بيانات السداد</button></div>
     ${Object.entries(TPL_META).map(([k, mt]) => { const t = Tpl.get(k); const custom = !!Store.get(`settings/templates/${k}`); return `
@@ -37,7 +39,7 @@ function aTemplates(main) {
     const v = `{${b.dataset.v}}`, s = el.selectionStart ?? el.value.length, e = el.selectionEnd ?? s;
     el.value = el.value.slice(0, s) + v + el.value.slice(e); el.focus(); el.setSelectionRange(s + v.length, s + v.length);
   });
-  $('#sb', main).onclick = () => { Store.set('settings/payment/bank', $('#bank', main).value.trim() || null); Security.log('تعديل بيانات السداد'); toast('تم حفظ بيانات السداد'); };
+  $('#sb', main).onclick = () => { const bank = $('#bank', main).value.trim(), iban = $('#iban', main).value.replace(/\s+/g, '').toUpperCase(); if (iban && !/^SA\d{22}$/.test(iban)) return toast('الآيبان السعودي يبدأ بـ SA ويتبعه 22 رقماً', 'error'); Store.set('settings/payment/bank', bank || null); Store.set('paymentInfo', bank || iban ? { bank, iban, ts: Date.now() } : null); Security.log('تعديل بيانات السداد'); toast('تم حفظ بيانات السداد'); };
   $$('.tpl-box', main).forEach(box => {
     const k = box.dataset.k;
     $('[data-save]', box).onclick = () => {

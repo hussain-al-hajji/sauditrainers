@@ -82,6 +82,7 @@ const App = (() => {
     $('#tkx') && ($('#tkx').onclick = () => { try { sessionStorage.setItem('st-ticker-x', JSON.stringify(siteTicker().items)); } catch { /* ignore */ } $('#tk').remove(); });
     window.scrollTo({ top: y, behavior: 'instant' });
     onScroll();
+    Trial.wallSync();
   }
 
   function onScroll() { const t = $('#top'); t && t.classList.toggle('scrolled', scrollY > 30); }
@@ -111,6 +112,7 @@ const App = (() => {
     render();
     Analytics.start();
     Store.subscribe(refresh);
+    Store.subscribe(() => Trial.wallSync());
     // الانتقال لصفحة أخرى يغلق النوافذ المفتوحة
     window.addEventListener('hashchange', () => { $$('.modal-back').forEach(m => m.remove()); render(); });
     document.addEventListener('click', e => { if (e.target.closest('#nav a')) $('#nav')?.classList.remove('open'); });

@@ -54,19 +54,51 @@ const Trial = (() => {
   }
   function wire(root, t) { $$('[data-tl]', root).forEach(b => b.onclick = () => { const k = b.dataset.tl; if (isTab(k)) { Portal.tab = k; App.render(); } else open(t, k); }); }
 
-  // انتهاء التجربة: الحساب مُعطّل (لا دخول ولا ظهور) والبيانات محفوظة؛ للاستمرار: تفاصيل الاشتراك في البريد أو التواصل مع الإدارة
+  // انتهاء التجربة: يدخل المدرب برمزه نفسه فتُعرض لوحته باهتة تحت فلتر أبيض شفاف لا يُضغط ولا يُتصفح فيه شيء،
+  // وتعلو نافذة سداد لا تُغلق (مبلغ الاشتراك وبيانات الحساب والآيبان بزر نسخ وإيميل إرسال الإيصال) حتى تؤكد الإدارة الاشتراك الكامل.
+  // الحماية الفعلية على الخادم: قواعد القاعدة تمنع كتابة المدرب المنتهية تجربته (build_rules.py).
   const contact = () => { const c = (Data.content().contact || {}), wa = window.ST_CONFIG.platformWhatsapp || c.whatsapp || ''; return { wa, email: c.email || '' }; };
-  const expiredMsg = () => { const c = contact(); return `انتهت فترة التجربة المجانية وتعطّل الدخول إلى هذا الحساب وإخفاء ملفك من المنصة (بياناتك محفوظة ولم تُحذف). للاستمرار أكّد اشتراكك ب${rule()}؛ راجع تفاصيل الاشتراك في رسالة القبول بريدك الإلكتروني، أو تواصل مع الإدارة${c.wa ? ' عبر واتساب ' + c.wa : ''}${c.email ? (c.wa ? ' أو' : '') + ' عبر البريد ' + c.email : ''}.`; };
-  // صفحة المدرب المنتهية تجربته (إن بقي مسجلاً على جهازه): إشعار وخيارات التواصل بدل اللوحة
-  function expiredPage(t) {
-    const c = contact();
-    return `<div class="wrap"><div class="tl-card" style="margin-top:40px"><div class="tl-ic"><i class="fa-solid fa-hourglass-end"></i></div>
-      <h2>انتهت فترة التجربة المجانية</h2>
-      <p class="tl-d">أهلاً ${esc(firstName(t.name))}، تعطّل الدخول إلى حسابك وأُخفي ملفك من المنصة. بياناتك محفوظة ولم تُحذف، وتعود فور تأكيد اشتراكك.</p>
-      <div class="tl-note"><i class="fa-solid fa-circle-info"></i><div><b>للاستمرار في الاستفادة من المنصة</b><br>${esc(rule())}. تجد تفاصيل الاشتراك وبيانات السداد في رسالة القبول المبدئي على بريدك الإلكتروني، أو تواصل مع الإدارة.</div></div>
-      <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${contactBtn(t)}${c.email ? `<a class="btn" href="mailto:${esc(c.email)}"><i class="fa-solid fa-envelope"></i> ${esc(c.email)}</a>` : ''}<button class="btn ghost" onclick="Auth.logout()">خروج</button></div></div></div>`;
+  const ibanOf = pi => { const v = String((pi && pi.iban) || '').replace(/\s+/g, '').toUpperCase(); if (v) return v; const m = String((pi && pi.bank) || '').replace(/[  ]+/g, '').toUpperCase().match(/SA\d{22}/); return m ? m[0] : ''; };
+  const copyText = async txt => {
+    try { await navigator.clipboard.writeText(txt); return true; } catch { /* احتياط للمتصفحات القديمة */ }
+    try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch { return false; }
+  };
+  function wallHtml(t) {
+    const c = contact(), pi = Store.get('paymentInfo') || {}, iban = ibanOf(pi);
+    const bankLines = String(pi.bank || '').split('\n').map(x => x.trim()).filter(x => x && !/^(الآيبان|الايبان|iban)\s*[:：]/i.test(x) && !/^SA\d{2}[\s\d]+$/i.test(x));
+    const subj = encodeURIComponent(`إيصال سداد اشتراك - ${t.code || ''} - ${t.name || ''}`);
+    return `<div class="tl-veil"></div><div class="tl-pay" role="alertdialog" aria-modal="true" aria-labelledby="tl-pt">
+      <div class="tl-ic"><i class="fa-solid fa-hourglass-end"></i></div>
+      <h2 id="tl-pt">انتهت فترة التجربة المجانية</h2>
+      <p class="tl-d">أهلاً ${esc(firstName(t.name))}، بياناتك محفوظة ولم تُحذف. للاستفادة من خدمات المنصة يمكنك سداد رسوم الاشتراك.</p>
+      <div class="tl-amt"><span>رسوم الاشتراك</span><b class="num">${esc(String(fee()))}</b><span>ريال سعودي · ${esc((Data.content().join || {}).period || 'للسنة الأولى')}</span></div>
+      ${pi.bank || iban ? `<div class="tl-bank"><b><i class="fa-solid fa-building-columns"></i> بيانات الحساب البنكي</b>
+        ${bankLines.map(l => `<div>${esc(l)}</div>`).join('')}
+        ${iban ? `<div class="tl-iban"><span>الآيبان</span><code dir="ltr" id="tl-iban">${esc(iban)}</code><button type="button" class="btn sm gold" id="tl-copy"><i class="fa-regular fa-copy"></i> نسخ الآيبان</button></div>` : ''}
+      </div>` : `<div class="tl-note"><i class="fa-solid fa-circle-info"></i><div>بيانات السداد غير متاحة هنا حالياً، تواصل مع الإدارة لتصلك.</div></div>`}
+      <div class="tl-note"><i class="fa-solid fa-envelope"></i><div><b>بعد السداد</b><br>أرسل إيصال الحوالة إلى بريد المنصة${c.email ? `: <a href="mailto:${esc(c.email)}?subject=${subj}" dir="ltr"><b>${esc(c.email)}</b></a>` : ' (تواصل مع الإدارة للحصول على البريد)'}، مع ذكر رقم عضويتك <b>${esc(t.code || '')}</b>. تبقى هذه النافذة ظاهرة حتى تؤكد الإدارة اشتراكك الكامل.</div></div>
+      <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${c.wa ? contactBtn(t) : ''}<button type="button" class="btn ghost sm" id="tl-out">تسجيل الخروج</button></div>
+    </div>`;
+  }
+  // يُستدعى بعد كل رسم وعند وصول بيانات: يُظهر النافذة لمدرب منتهية تجربته، ويُزيلها فور تأكيد الاشتراك
+  function wallSync() {
+    const s = Auth.current(), t = s?.kind === 'trainer' ? Store.get(`trainers/${s.id}`) : null;
+    const need = !!t && plan(t) === 'expired', cur = document.getElementById('tl-wall');
+    const kids = () => [...document.body.children].filter(e => e !== cur && !['tl-wall', 'toasts', 'boot'].includes(e.id));
+    if (!need) { if (cur) { cur.remove(); kids().forEach(e => { e.inert = false; e.removeAttribute('aria-hidden'); }); document.body.classList.remove('tl-walled'); } return; }
+    const sig = [t.id, t.name, t.code, fee(), JSON.stringify(Store.get('paymentInfo') || null), contact().email].join('|');
+    if (cur && cur.dataset.sig === sig) { kids().forEach(e => { e.inert = true; }); return; }
+    const w = cur || document.createElement('div');
+    w.id = 'tl-wall'; w.dataset.sig = sig; w.innerHTML = wallHtml(t);
+    if (!cur) document.body.appendChild(w);
+    kids().forEach(e => { e.inert = true; e.setAttribute('aria-hidden', 'true'); });
+    document.body.classList.add('tl-walled');
+    const cp = w.querySelector('#tl-copy');
+    if (cp) cp.onclick = async () => { const ok = await copyText(w.querySelector('#tl-iban').textContent.trim()); cp.innerHTML = ok ? '<i class="fa-solid fa-check"></i> تم النسخ' : 'انسخه يدوياً'; setTimeout(() => { cp.innerHTML = '<i class="fa-regular fa-copy"></i> نسخ الآيبان'; }, 2200); };
+    w.querySelector('#tl-out').onclick = () => Auth.logout();
   }
   // بدء التجربة: أيام الشهر من الآن
   const fresh = () => { const now = Date.now(); return { plan: 'trial', trialStart: now, trialEnd: now + DAYS * DAY }; };
-  return { expiredMsg, expiredPage, unit, DAYS, LOCKED, plan, locked, daysLeft, page, open, isTab, banner, box, wire, fresh, rule };
+  setInterval(() => { try { wallSync(); } catch { /* ignore */ } }, 60000);   // انتهاء التجربة أثناء فتح الصفحة
+  return { wallSync, unit, DAYS, LOCKED, plan, locked, daysLeft, page, open, isTab, banner, box, wire, fresh, rule };
 })();

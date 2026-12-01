@@ -1520,3 +1520,17 @@ body.preview .local-flag { display: none; }
 .sp-tbl .c { text-align: center; white-space: nowrap; } .sp-tbl tr.off { opacity: .45; }
 .mstat .ms-more { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 14px auto 0; width: fit-content; font-weight: 800; color: var(--g800); text-decoration: none; border-bottom: 2px solid rgba(0, 84, 48, .25); padding-bottom: 2px; }
 .mstat .ms-more:hover { color: var(--g700); border-bottom-color: var(--g700); }
+
+/* نافذة سداد الاشتراك بعد انتهاء التجربة: فلتر أبيض شفاف يغطي كل شيء ولا يُغلق */
+#tl-wall { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: 14px; overflow-y: auto; }
+#tl-wall .tl-veil { position: fixed; inset: 0; background: rgba(255,255,255,.74); backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); }
+#tl-wall .tl-pay { position: relative; width: min(560px, 100%); margin: auto; padding: 26px 22px; display: grid; gap: 12px; justify-items: center; text-align: center; border-radius: 22px; background: #fff; border: 1px solid var(--line, #e0e8d8); box-shadow: 0 24px 60px -20px rgba(0,40,20,.45); }
+#tl-wall .tl-pay h2 { margin: 0; font-size: 1.35rem; }
+#tl-wall .tl-amt { display: grid; gap: 2px; justify-items: center; padding: 10px 22px; border-radius: 16px; background: var(--g50, #f1f6ea); border: 1px solid var(--line, #d6e0cd); }
+#tl-wall .tl-amt b { font-size: 2rem; color: var(--g700, #1f6b43); line-height: 1.2; }
+#tl-wall .tl-amt span { font-size: .85rem; color: var(--ink2, #3b4a40); }
+#tl-wall .tl-bank { width: 100%; display: grid; gap: 6px; text-align: start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line, #d6e0cd); background: #fbfdf8; }
+#tl-wall .tl-iban { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--line, #d6e0cd); }
+#tl-wall .tl-iban code { flex: 1 1 220px; font-size: 1rem; letter-spacing: .04em; user-select: all; word-break: break-all; }
+#tl-wall .tl-note { width: 100%; }
+body.tl-walled { overflow: hidden; }
