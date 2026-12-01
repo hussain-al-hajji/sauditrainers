@@ -66,17 +66,20 @@ const Trial = (() => {
   function wallHtml(t) {
     const c = contact(), pi = Store.get('paymentInfo') || {}, iban = ibanOf(pi);
     const bankLines = String(pi.bank || '').split('\n').map(x => x.trim()).filter(x => x && !/^(الآيبان|الايبان|iban)\s*[:：]/i.test(x) && !/^SA\d{2}[\s\d]+$/i.test(x));
+    const feats = Pitch.top(10).filter(i => !['trial', 'nocomm'].includes(i.id)).slice(0, 8).map(i => `<li><span>${esc(i.em || '✓')}</span><div><b>${esc(String(i.t).replace(/\*\*/g, ''))}</b><small>${esc(Pitch.brief(i))}</small></div></li>`).join('');
     const subj = encodeURIComponent(`إيصال سداد اشتراك - ${t.code || ''} - ${t.name || ''}`);
     return `<div class="tl-veil"></div><div class="tl-pay" role="alertdialog" aria-modal="true" aria-labelledby="tl-pt">
       <div class="tl-ic"><i class="fa-solid fa-hourglass-end"></i></div>
       <h2 id="tl-pt">انتهت فترة التجربة المجانية</h2>
       <p class="tl-d">أهلاً ${esc(firstName(t.name))}، بياناتك محفوظة ولم تُحذف. للاستفادة من خدمات المنصة يمكنك سداد رسوم الاشتراك.</p>
-      <div class="tl-amt"><span>رسوم الاشتراك</span><b class="num">${esc(String(fee()))}</b><span>ريال سعودي · ${esc((Data.content().join || {}).period || 'للسنة الأولى')}</span></div>
+      <div class="tl-amt"><span>رسوم الاشتراك</span><b class="num">${esc(String(fee()))}</b><span>ريال سعودي · رسوم السنة الأولى كاملة، تُدفع مرة واحدة فقط</span></div>
+      <div class="tl-once"><i class="fa-solid fa-infinity"></i><div><b>${esc(Pitch.renew)}</b><br>تدفعها مرة واحدة فقط ولا رسوم إضافية بعد ذلك.</div></div>
       ${pi.bank || iban ? `<div class="tl-bank"><b><i class="fa-solid fa-building-columns"></i> بيانات الحساب البنكي</b>
         ${bankLines.map(l => `<div>${esc(l)}</div>`).join('')}
         ${iban ? `<div class="tl-iban"><span>الآيبان</span><code dir="ltr" id="tl-iban">${esc(iban)}</code><button type="button" class="btn sm gold" id="tl-copy"><i class="fa-regular fa-copy"></i> نسخ الآيبان</button></div>` : ''}
       </div>` : `<div class="tl-note"><i class="fa-solid fa-circle-info"></i><div>بيانات السداد غير متاحة هنا حالياً، تواصل مع الإدارة لتصلك.</div></div>`}
       <div class="tl-note"><i class="fa-solid fa-envelope"></i><div><b>بعد السداد</b><br>أرسل إيصال الحوالة إلى بريد المنصة${c.email ? `: <a href="mailto:${esc(c.email)}?subject=${subj}" dir="ltr"><b>${esc(c.email)}</b></a>` : ' (تواصل مع الإدارة للحصول على البريد)'}، مع ذكر رقم عضويتك <b>${esc(t.code || '')}</b>. تبقى هذه النافذة ظاهرة حتى تؤكد الإدارة اشتراكك الكامل.</div></div>
+      ${feats ? `<div class="tl-feats"><b><i class="fa-solid fa-star"></i> تذكير بأبرز مزايا الاشتراك</b><ul>${feats}</ul></div>` : ''}
       <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${c.wa ? contactBtn(t) : ''}<button type="button" class="btn ghost sm" id="tl-out">تسجيل الخروج</button></div>
     </div>`;
   }
