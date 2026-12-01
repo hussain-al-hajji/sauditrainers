@@ -206,10 +206,10 @@ function statsMonthly() {
   const cell = v => (v == null ? '—' : anNum(v));
   return `<div class="an-ext-h"><h2><i class="fa-solid fa-calendar-days"></i> السجل الشهري</h2>
       <div class="row">${Automation.on ? '<button class="btn sm" id="ansnap"><i class="fa-solid fa-camera"></i> لقطة الشهر الماضي الآن</button><button class="btn sm" id="anbf"><i class="fa-solid fa-clock-rotate-left"></i> استرجاع الأشهر السابقة</button>' : ''}${list.length ? '<button class="btn sm" id="ancsv"><i class="fa-solid fa-file-csv"></i> تصدير CSV</button>' : ''}</div></div>
-    <p class="muted small">في اليوم الرابع من كل شهر ميلادي تُحفظ لقطة شاملة للشهر المنتهي: الأرقام التراكمية منذ أقدم رقم متاح في Google Analytics حتى نهاية الشهر، وأرقام الشهر نفسه ومقارنتها بالشهر السابق، وظهور المنصة في بحث Google (Search Console يحتفظ بنحو 16 شهراً فقط). اضغط أي شهر لتفاصيله.</p>
+    <p class="muted small">في اليوم الثاني من كل شهر ميلادي تُحفظ لقطة شاملة للشهر المنتهي (وتُحدَّث في اليوم الخامس لاكتمال بيانات Search Console): الأرقام التراكمية منذ أقدم رقم متاح في Google Analytics حتى نهاية الشهر، وأرقام الشهر نفسه ومقارنتها بالشهر السابق، وظهور المنصة في بحث Google (Search Console يحتفظ بنحو 16 شهراً فقط). اضغط أي شهر لتفاصيله.</p>
     ${list.length ? `<div class="tbl-wrap"><table class="tbl an-mt"><thead><tr><th>الشهر</th><th>جلسات الشهر</th><th>مستخدمو الشهر</th><th>مشاهدات الشهر</th><th>جلسات تراكمية</th><th>ظهور في Google</th><th>نقرات Google</th></tr></thead><tbody>
       ${list.map(m => { const r = anMonthlyRow(m); return `<tr data-ym="${esc(m.ym)}" style="cursor:pointer"><td><b>${esc(anMonthName(m.ym))}</b>${m.error ? ' <span class="pill warn" title="' + esc(m.error) + '">ناقصة</span>' : ''}</td><td>${cell(r.sessions ?? r.ownVisits)}</td><td>${cell(r.users)}</td><td>${cell(r.views)}</td><td>${cell(r.cumSessions ?? r.ownCum)}</td><td>${cell(r.impr)}</td><td>${cell(r.clicks)}</td></tr>`; }).join('')}</tbody></table></div>`
-      : '<div class="pbox an-setup"><p class="muted small">لا لقطات شهرية بعد. ستُنشأ تلقائياً في اليوم الرابع من الشهر القادم، أو اضغط «استرجاع الأشهر السابقة» لإنشاء السجل منذ أقدم رقم متاح (يعالج 12 شهراً في كل مرة).</p></div>'}`;
+      : '<div class="pbox an-setup"><p class="muted small">لا لقطات شهرية بعد. ستُنشأ تلقائياً في اليوم الثاني من الشهر القادم، أو اضغط «استرجاع الأشهر السابقة» لإنشاء السجل منذ أقدم رقم متاح (يعالج 12 شهراً في كل مرة).</p></div>'}`;
 }
 function anMonthDetail(m) {
   const g = m.ga || {}, c = m.gsc || {}, o = m.own || {}, pv = g.prev || {};
