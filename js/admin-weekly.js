@@ -1,4 +1,4 @@
-/* لوحة الإدارة ← المراسلة ← «الرسالة الأسبوعية»: تولّد رسالة بريد واحدة منسّقة فيها
+/* لوحة الإدارة ← المراسلة ← «الرسالة الأسبوعية» (وبيانات النشرة الشهرية: واجهتها في js/admin-monthly.js): تولّد رسالة بريد واحدة منسّقة فيها
  * (1) أخبار المدربين المنشورة في فترة تختارها (الطويل منها يُختصر برابط «قراءة الخبر كاملاً» إلى صفحته) مع تحفيز لكتابة الأخبار،
  * (2) إعلانات تبويب «إعلانات عبر الإنترنت» المنشورة في الفترة نفسها، بين مقدمة وخاتمة ثابتتين (قابلتين للتعديل والحفظ).
  * تُحمَّل الرسالة المولَّدة في تبويب «كتابة الرسالة» كمسودة لتراجعها وتعدّلها ثم تختار المستلمين وترسلها بآلية المراسلة المعتادة. */
@@ -185,50 +185,8 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
     const r = document.createRange(); r.selectNodeContents(box); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
     let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ } sel.removeAllRanges(); box.remove(); return ok;
   }
-  window.mailWeeklyUnreg = function (body, main) {
-    const U = MonthlyUI; if (!U.ym) U.ym = prevMonth();
-    const S = { ...getM(), ...Object.fromEntries(['subject', 'intro', 'outro'].filter(k => U[k] != null).map(k => [k, U[k]])) };
-    const months = [...new Set([U.ym, ...monthOptions()])].sort().reverse();
-    body.innerHTML = `<div class="pbox">
-      <h3><i class="fa-solid fa-calendar-check"></i> النشرة الشهرية - قالب جاهز للجيميل</h3>
-      <p class="small muted">تُولَّد في بداية كل شهر ميلادي عن الشهر المنتهي: زيارات الشهر والإجمالي، فرص التعاون والوظائف، مجالات التدريب المطلوبة، أخبار المدربين، ثم مزايا المنصة وحساب المدرب ونموذج البطاقة، وزر «سجّل كمدرب سعودي» يتكرر خلالها. المستلمون المتاحون الآن: <b class="num">${mailApplicants().length + mailInvitees().filter(r => !r.optOut).length}</b>.</p>
-      <div class="bl-bar"><label>الشهر<select id="mm-ym">${months.map(m => `<option value="${m}" ${m === U.ym ? 'selected' : ''}>${esc(ymLabel(m))}</option>`).join('')}</select></label>
-        <button class="btn primary" id="mm-gen"><i class="fa-solid fa-wand-magic-sparkles"></i> توليد النشرة</button></div>
-      <div class="pbox" style="margin-top:10px;background:var(--g50)"><b><i class="fa-solid fa-list-check"></i> عناوين ومواضيع التدريب المطلوبة هذا الشهر</b>
-        <p class="small muted" style="margin:4px 0 0">تُسحب تلقائياً من بطاقات قسم «من طلبات هذا الشهر» (الفرص → رفع ملف عناوين) للشهر المختار: <b class="num" id="mm-nt">${Store.list('showcase').filter(x => ymOfTs(x.ts) === U.ym).length}</b> عنواناً. إن لم توجد بطاقات للشهر حُذف هذا القسم من الرسالة.</p></div>
-      <div id="mm-out" style="margin-top:12px"></div>
-      <details style="margin-top:12px"><summary style="cursor:pointer"><b><i class="fa-solid fa-pen"></i> النصوص الثابتة (العنوان والمقدمة والمزايا والخاتمة)</b></summary>
-        ${field('عنوان الرسالة (Subject)', `<input id="mm-sub" value="${esc(S.subject)}">`, 'استعمل {month} لاسم الشهر')}
-        ${field('المقدمة', `<textarea id="mm-intro" rows="5">${esc(S.intro)}</textarea>`, 'استعمل {month} لاسم الشهر و**نص** للخط العريض')}
-        <div class="banner info"><i class="fa-solid fa-gem"></i><span>مزايا المنصة وحساب المدرب والعوائد (ومنها الموسومة «حصرية للمشتركين») تُسحب تلقائياً من «المحتوى العام ← المزايا والعوائد»، فلا تُكتب هنا.</span></div>
-        ${field('الخاتمة', `<textarea id="mm-outro" rows="4">${esc(S.outro)}</textarea>`)}
-        <button class="btn" id="mm-save"><i class="fa-solid fa-floppy-disk"></i> حفظ النصوص</button></details></div>`;
-    const read = () => ({ ym: $('#mm-ym', body).value, subject: $('#mm-sub', body).value.trim(), intro: $('#mm-intro', body).value.trim(), outro: $('#mm-outro', body).value.trim() });
-    const sync = () => Object.assign(U, read());
-    const save = r => Store.set('settings/monthly', { subject: r.subject, intro: r.intro, outro: r.outro });
-    $('#mm-ym', body).onchange = () => { sync(); U.doc = null; mailWeeklyUnreg(body, main); };
-    $('#mm-save', body).onclick = () => { save(read()); toast('تم الحفظ'); };
-    const show = doc => {
-      const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts());
-      $('#mm-out', body).innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><b>الموضوع:</b> <span>${esc(doc.subject)}</span></div>
-        <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn primary" id="mm-copy"><i class="fa-regular fa-copy"></i> نسخ الرسالة بتصميمها (للصقها في Gmail)</button>
-          <button class="btn" id="mm-html"><i class="fa-solid fa-code"></i> نسخ كود HTML</button><button class="btn" id="mm-subj"><i class="fa-solid fa-heading"></i> نسخ الموضوع</button>
-          <button class="btn" id="mm-send"><i class="fa-solid fa-paper-plane"></i> فتحها للإرسال من المنصة</button></div>
-        <iframe id="mm-frame" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>`;
-      $('#mm-frame', body).srcdoc = html;
-      $('#mm-copy', body).onclick = async () => toast((await copyRich(html, mailPlain(doc, vars))) ? 'نُسخت الرسالة بتصميمها: افتح Gmail والصقها (Ctrl+V) في نص الرسالة' : 'تعذّر النسخ تلقائياً: حدّد المعاينة وانسخها يدوياً', 'ok');
-      $('#mm-html', body).onclick = () => copyText(html, 'نُسخ كود HTML');
-      $('#mm-subj', body).onclick = () => copyText(doc.subject, 'نُسخ الموضوع');
-      $('#mm-send', body).onclick = async () => {
-        const cur = mailDoc(); if ((cur.blocks.length > 1 || cur.subject) && !await confirmBox('سيستبدل ذلك المسودة الحالية في «كتابة الرسالة». متابعة؟', { ok: 'متابعة' })) return;
-        MailUI.doc = doc; mailSaveDraft();
-        MailUI.mode = 'unreg'; MailUI.q = ''; MailUI.sel = new Set(mailRcptPools().unreg.filter(x => x.email && !x.optOut).map(x => x.k));
-        MailUI.tab = 'compose'; aMail(main); toast('جُهّزت الرسالة وحُدّد المستلمون (غير المسجلون والمدعوّون): راجعها ثم أرسل');
-      };
-    };
-    $('#mm-gen', body).onclick = () => { const r = read(); Object.assign(U, r); save(r); U.doc = buildMonthly(r); show(U.doc); };
-    if (U.doc) show(U.doc);
-  };
+  // أدوات بيانات النشرة الشهرية: تُستعمل من صفحة «النشرة الشهرية» المستقلة (js/admin-monthly.js)
+  window.MonthlyKit = { reportData, promoText, buildMonthly, getM, ymLabel, monthOptions, prevMonth, copyRich, monthVisits, ymOfTs };
 
   // بيانات التقرير الشهري (PDF): هي نفسها أرقام الرسالة الشهرية لغير المسجلين حتى لا يختلف الرقم بين الموضعين
   function reportData(ym) {
@@ -262,25 +220,6 @@ ${siteBase()}#/join
 
 المنصة حصرية للمدربين السعوديين، وتجدّد اشتراكك مجاناً بشكل تلقائي مدى الحياة بعد السنة الأولى.`;
   }
-  window.mailMonthlyReport = function (body) {
-    const U = MonthlyUI; if (!U.ym) U.ym = prevMonth();
-    const months = [...new Set([U.ym, ...monthOptions()])].sort().reverse();
-    body.innerHTML = `<div class="pbox"><h3><i class="fa-solid fa-file-pdf"></i> التقرير الشهري (PDF)</h3>
-      <p class="small muted">ملف PDF بتصميم نشرة المدربين عن الشهر المختار، ومحتواه نفس الرسالة الشهرية لغير المسجلين: زيارات الشهر والإجمالي، فرص التعاون والوظائف، الموضوعات المطلوبة بعدد فرصها، أخبار المدربين، ثم ثلاث بطاقات لأهم المزايا وصفحة ختامية بدعوة للتسجيل.</p>
-      <div class="bl-bar"><label>الشهر<select id="mr-ym">${months.map(m => `<option value="${m}" ${m === U.ym ? 'selected' : ''}>${esc(ymLabel(m))}</option>`).join('')}</select></label>
-        <button class="btn primary" id="mr-gen"><i class="fa-solid fa-wand-magic-sparkles"></i> توليد التقرير</button></div></div>
-      <div class="pbox" style="margin-top:12px"><h3><i class="fa-solid fa-globe"></i> صفحة «النشرة الشهرية» في الموقع</h3>
-        <p class="small muted">تُعرض نفس محتويات التقرير في صفحة عامة (القائمة الرئيسية ← النشرة الشهرية) مع زر تحميل PDF. انشر الشهر المختار بعد مراجعته؛ ويمكنك تحديثه بنشره من جديد أو سحبه.</p>
-        <div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn gold" id="mr-pub"><i class="fa-solid fa-cloud-arrow-up"></i> نشر الشهر المختار في الموقع</button><a class="btn" href="#/monthly" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح الصفحة</a></div>
-        <div class="pbox" style="margin:12px 0 0;background:var(--g50,#f6f9f2)"><h4 style="margin:0 0 6px"><i class="fa-brands fa-whatsapp"></i> نص ترويج واتساب للنشرة</h4><textarea id="mr-wa" rows="9" style="width:100%" readonly>${esc(promoText(U.ym))}</textarea><div class="row" style="margin-top:8px"><button class="btn sm primary" id="mr-wacp"><i class="fa-solid fa-copy"></i> نسخ النص</button></div></div>
-        <div id="mr-pubs" style="margin-top:10px">${Monthly.snaps().map(s => `<span class="pill gold" style="margin:2px">${esc(s.mname)} <button type="button" class="btn sm icon" data-unpub="${esc(s.ym)}" title="سحب من الموقع"><i class="fa-solid fa-xmark"></i></button></span>`).join('') || '<small class="muted">لم تُنشر نشرة بعد.</small>'}</div></div>`;
-    $('#mr-wacp', body).onclick = () => copyText($('#mr-wa', body).value, 'تم نسخ نص الترويج');
-    $('#mr-ym', body).addEventListener('change', e => { const t = $('#mr-wa', body); if (t) t.value = promoText(e.target.value); });
-    $('#mr-pub', body).onclick = async () => { U.ym = $('#mr-ym', body).value; const d = reportData(U.ym); if (!await confirmBox(`نشر نشرة <b>${esc(d.mname)}</b> في الموقع؟ (${d.titles.length} موضوعاً و${d.news.length} خبراً)`, { ok: 'نشر' })) return; Store.set(`content/monthly/${U.ym}`, Monthly.snapshot(d)); Security.log('نشر النشرة الشهرية', d.mname); toast('نُشرت النشرة في الموقع'); mailMonthlyReport(body); };
-    $$('[data-unpub]', body).forEach(b => b.onclick = async () => { if (await confirmBox('سحب هذه النشرة من الموقع؟', { ok: 'سحب', danger: true })) { Store.remove(`content/monthly/${b.dataset.unpub}`); Security.log('سحب النشرة الشهرية', b.dataset.unpub); mailMonthlyReport(body); } });
-    $('#mr-ym', body).onchange = e => { U.ym = e.target.value; };
-    $('#mr-gen', body).onclick = () => { U.ym = $('#mr-ym', body).value; Bulletin.report(reportData(U.ym)); };
-  };
 
   /* ===== «الرسالة اليومية»: قالب جاهز للجيميل بأعداد الفرص والوظائف المنشورة (اليوم · منذ الأحد · منذ أول الشهر) ===== */
   // الفرص = إعلانات الإدارة العامة + طلبات التواصل المخصصة من الجهات (اطلب مدرباً + التواصل المباشر)، والوظائف = المجلوبة (الحالية والأرشيف)؛ كما تحسبها إحصاءات الشهر في المنصة. الحدود بتوقيت الرياض، والأسبوع يبدأ يوم الأحد.

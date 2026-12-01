@@ -1,5 +1,5 @@
 /* صفحة «النشرة الشهرية» العامة: محتوى التقرير الشهري (PDF) نفسه بشكل صفحة ويب، مع زر تحميل النشرة PDF.
- * تقرأ لقطة نشرها المشرف من «المراسلة ← التقرير الشهري ← نشر في صفحة النشرة» المحفوظة في content/monthly/<شهر>. */
+ * تقرأ لقطة نشرها المشرف من «النشرة الشهرية ← الموقع ← نشر» في لوحة الإدارة المحفوظة في content/monthly/<شهر>. */
 const Monthly = (() => {
   const snaps = () => Object.values(Store.get('content/monthly') || {}).filter(s => s && s.ym).sort((a, b) => (a.ym < b.ym ? 1 : -1));
   const toData = s => ({ ym: s.ym, mname: s.mname, stats: arr(s.stats), titles: arr(s.titles), news: arr(s.newsIds).map(id => Store.get(`news/${id}`)).filter(Boolean) });
