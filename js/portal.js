@@ -119,7 +119,7 @@ function portalHome(main, t) {
     <div class="editor">
       <div>
         ${Trial.box(t)}
-        ${Trial.locked(t) ? '' : `<div class="pbox"><h3><i class="fa-solid fa-images"></i>صور جاهزة للمشاركة</h3>
+        ${`<div class="pbox"><h3><i class="fa-solid fa-images"></i>صور جاهزة للمشاركة</h3>
           <p class="muted small">صور عالية الدقة بتصميم بطاقتك، فيها رمز QR يفتح صفحتك مباشرة.</p>
           <div class="share-grid">
             <button class="sh im" data-img="post"><i class="fa-solid fa-image"></i>منشور 4:5</button>

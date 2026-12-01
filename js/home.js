@@ -184,15 +184,15 @@ Pages.profile = {
           <div class="pa-row">
             <button class="btn primary lg" id="ask"><i class="fa-solid fa-paper-plane"></i> تواصل مع المدرب</button>
             <button type="button" class="pa-ic" id="cpl" title="نسخ رابط الصفحة" aria-label="نسخ رابط الصفحة"><i class="fa-regular fa-copy"></i></button>
-            ${Trial.locked(t) ? '' : '<button type="button" class="pa-ic" id="sv" title="تنزيل البطاقة" aria-label="تنزيل البطاقة"><i class="fa-solid fa-download"></i></button>'}
+            <button type="button" class="pa-ic" id="sv" title="تنزيل البطاقة" aria-label="تنزيل البطاقة"><i class="fa-solid fa-download"></i></button>
           </div>
         </div>
-        ${Trial.locked(t) ? '' : `${Card.shareIcons()}
+        ${Trial.locked(t) ? '' : Card.shareIcons()}
         <div class="dl-box">
           <b class="dl-t"><i class="fa-solid fa-download"></i> تنزيل بطاقة المدرب كصورة</b>
           <div class="dl-row"><button type="button" class="btn sm" data-dl="post"><i class="fa-solid fa-image"></i> منشور 4:5</button><button type="button" class="btn sm" data-dl="story"><i class="fa-solid fa-mobile-screen"></i> قصة 9:16</button><button type="button" class="btn sm" data-dl="wide"><i class="fa-solid fa-panorama"></i> عرضية 16:9</button></div>
-          <button type="button" class="btn lg dl-pdf" id="tpdf"><i class="fa-solid fa-file-pdf"></i> حفظ ملف سيرة احترافي PDF</button>
-        </div>`}
+          ${Trial.locked(t) ? '<button type="button" class="btn lg dl-pdf dim" id="tpdf-l"><i class="fa-solid fa-lock"></i> ملف سيرة احترافي PDF (للمشتركين)</button>' : '<button type="button" class="btn lg dl-pdf" id="tpdf"><i class="fa-solid fa-file-pdf"></i> حفظ ملف سيرة احترافي PDF</button>'}
+        </div>
         ${!Data.isLive(t) ? `<div class="banner warn" style="margin-top:14px"><i class="fa-solid fa-eye-slash"></i>هذه البطاقة غير ظاهرة للزوار حالياً.</div>` : ''}
       </aside>
       <div>
@@ -238,6 +238,7 @@ Pages.profile = {
     $('#cpl', root) && ($('#cpl', root).onclick = () => copyText(profileUrl(t), 'تم نسخ رابط الصفحة'));
     $('#sv', root) && ($('#sv', root).onclick = () => Card.shareSheet(t));
     $$('[data-dl]', root).forEach(b => b.onclick = () => Card.save(t, b.dataset.dl));
+    $('#tpdf-l', root) && ($('#tpdf-l', root).onclick = () => Trial.open(t, 'pdf'));
     $('#tpdf', root) && ($('#tpdf', root).onclick = e => { const b = e.currentTarget, h = b.innerHTML; b.disabled = true; b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ التجهيز'; TrainerPdf.make(t).finally(() => { b.disabled = false; b.innerHTML = h; }); });
     $('#ask', root) && ($('#ask', root).onclick = () => leadForm(t));
     // على اللابتوب: تُصغَّر البطاقة تلقائياً لتظهر مع أزرارها تحتها في الشاشة الأولى دون تمرير
