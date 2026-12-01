@@ -86,12 +86,38 @@ function mailBlockHtml(b, vars, o) {
   }
 }
 
+/* وسم روابط الموقع في الرسالة بـUTM (المصدر email والحملة والرابط) ليحسبها الموقع، وإلحاق بكسل الفتح عند توفره.
+ * معرّف الحملة campaign من doc.campaign أو o.campaign (أحرف إنجليزية صغيرة وأرقام وشرطة فقط، 3 إلى 40)، مثل monthly-tr-2026-11 وdaily-2026-12-01.
+ * بلا campaign لا يُعدَّل شيء. البكسل (o.pixel = رابط تطبيق Apps Script) يُلحق للنسخ النهائية فقط لا للمعاينة حتى لا تُحسب معاينات الإدارة فتحاً. */
+function mailCampaignId(c) { return String(c || '').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 40); }
+function mailLinkKind(base, hash, site) {
+  if (/#\/login/.test(hash)) return 'login'; if (/#\/join/.test(hash)) return 'join'; if (/#\/status/.test(hash)) return 'status'; if (/#\/news/.test(hash)) return 'news';
+  if (/#\/request/.test(hash)) return 'request'; if (/#\/monthly/.test(hash) || /\/monthly\/?(\?|$)/.test(base)) return 'monthly'; if (/\/t\//.test(base) || /#\/t\//.test(hash)) return 'profile';
+  return (!hash || hash === '#/') && base.replace(/\?.*$/, '') === site ? 'site' : 'other';
+}
+function mailTrack(html, campaign, o) {
+  o = o || {}; const camp = mailCampaignId(campaign || o.campaign); if (!camp || !html) return html;
+  const site = o.site || 'https://sauditrainers.sa/';
+  html = html.replace(/href="([^"]+)"/g, (m, raw) => {
+    const u = raw.replace(/&amp;/g, '&');
+    if (u.indexOf(site) !== 0 || /#\/unsubscribe/.test(u) || /utm_source=/.test(u)) return m;
+    const h = u.indexOf('#'), base = h < 0 ? u : u.slice(0, h), hash = h < 0 ? '' : u.slice(h);
+    const q = 'utm_source=email&utm_medium=newsletter&utm_campaign=' + camp + '&utm_content=' + mailLinkKind(base, hash, site);
+    return 'href="' + (base + (base.indexOf('?') < 0 ? '?' : '&') + q + hash).replace(/&/g, '&amp;') + '"';
+  });
+  if (o.pixel && /^https:\/\/script\.google\.com\//.test(o.pixel)) {
+    const px = '<img src="' + (o.pixel + (o.pixel.indexOf('?') < 0 ? '?' : '&') + 'a=o&c=' + camp).replace(/&/g, '&amp;') + '" width="1" height="1" alt="" style="display:block;width:1px;height:1px;border:0;opacity:0">';
+    html = html.replace(/<\/div>\s*$/, px + '</div>');
+  }
+  return html;
+}
+
 // الرسالة الكاملة: شريط الشعار + المحتوى + تذييل المنصة وسطر إلغاء الاستلام
 function mailHtml(doc, vars, o) {
   o = o || {};
   const site = o.site || 'https://sauditrainers.sa/', assets = o.assets || site, from = o.fromName || 'منصة مدرّبون سعوديّون';
   const body = (doc.blocks || []).map(b => mailBlockHtml(b, vars, o)).join('');
-  return '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#F4F7EF;padding:22px 10px">' +
+  const out = '<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;background:#F4F7EF;padding:22px 10px">' +
     '<div style="max-width:620px;margin:auto;background:#fff;border-radius:20px;overflow:hidden;border:1px solid #DCE6D2">' +
     '<div style="background:' + MAIL_BRAND.green + ';padding:22px;text-align:center"><img src="' + mEsc(assets) + 'assets/logo-cream.png" alt="مدرّبون سعوديّون" height="58" style="height:58px"></div>' +
     '<div style="padding:26px 28px 10px;color:' + MAIL_BRAND.ink + '">' + body + '</div>' +
@@ -99,6 +125,7 @@ function mailHtml(doc, vars, o) {
     '<b>' + mEsc(from) + '</b> · <a href="' + mEsc(site) + '" style="color:' + MAIL_BRAND.green + ';text-decoration:none">' + mEsc(site.replace(/^https?:\/\//, '').replace(/\/$/, '')) + '</a><br>' +
     '<div style="margin-top:10px"><a href="' + mEsc(site) + '#/unsubscribe" style="display:inline-block;padding:6px 18px;border:1px solid ' + MAIL_BRAND.green + ';border-radius:999px;color:' + MAIL_BRAND.green + ';text-decoration:none;font-weight:bold;font-size:12.5px">إلغاء الاشتراك من الرسائل الدورية</a></div></div>' +
     '</div></div>';
+  return mailTrack(out, doc.campaign || o.campaign, o);
 }
 
 // نسخة نصية بديلة (لعملاء البريد الذين لا يعرضون HTML)

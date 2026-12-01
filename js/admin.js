@@ -145,6 +145,7 @@ function aDash(main) {
   main.innerHTML = `
     <div class="dash-h"><h2>نظرة عامة</h2><span class="muted small">${fmtTs(Date.now())}</span></div>
     <div id="anx"></div>
+    <div id="dash-mail"></div>
     <div class="an-ext-h"><h2><i class="fa-solid fa-id-card"></i> المدربون والطلبات</h2></div>
     <div class="kpis">
       <div class="kpi dark"><i class="fa-solid fa-id-card"></i><b class="num" data-count="${live.length}">0</b><span>مدرب منشور</span></div>
@@ -162,6 +163,7 @@ function aDash(main) {
     </div>`;
   if (!aDash.synced) { aDash.synced = true; Data.syncSlugs(); }   // ترحيل: حجز روابط المدربين الحاليين
   statsMount(main);
+  DashMail.mount($('#dash-mail', main));
   countUp(main);
 }
 

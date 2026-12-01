@@ -77,7 +77,7 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
     }
     blocks.push({ t: 'hr' });
     blocks.push({ t: 'p', text: outro, align: 'start' });
-    return { subject: subject || WEEKLY_DEFAULT.subject, blocks, atts: [] };
+    return { subject: subject || WEEKLY_DEFAULT.subject, blocks, atts: [], campaign: `weekly-${from}` };
   }
 
   window.mailWeekly = function (body, main) {
@@ -183,7 +183,7 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
     blocks.push({ t: 'price', img: `${base}assets/card-sample.jpg`, alt: 'نموذج بطاقة مدرب على المنصة', ribbon: 'شهر تجربة مجانية', num: String(fee), unit: 'ريال ' + (((Data.content().join || {}).period) || 'للسنة الأولى'), note: Pitch.renew, per: Pitch.perDay(fee),
       items: P.items.filter(i => i.id !== 'trial').map(i => ({ t: clean(i.s || i.t), tag: Pitch.tagText(i), tone: i.tr ? 'g' : 'a' })), text: 'سجّل كمدرب الآن', url: `${base}#/join` });
     blocks.push({ t: 'p', text: sub(outro), align: 'start' });
-    return { subject: sub(subject), blocks, atts: [] };
+    return { subject: sub(subject), blocks, atts: [], campaign: `monthly-pub-${ym}` };
   }
   /* النشرة الشهرية للمدربين المسجلين: أرقام الشهر ← ما طلبته الجهات ← أخبار الزملاء ← ما تفعله الآن في حسابك.
    * لا تحوي دعاية للموقع ولا زر تسجيل ولا مزايا ولا أسعار ولا نموذج بطاقة (هذه للجمهور في النسخة العامة). */
@@ -208,7 +208,7 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
     newsBlocks(blocks, `${ym}-01`, `${ym}-${String(last).padStart(2, '0')}`, base, login, false, `📰 أخبار الزملاء المدربين خلال شهر ${mname}`);
     blocks.push({ t: 'hr' });
     blocks.push({ t: 'p', text: sub(outro), align: 'start' });
-    return { subject: sub(subject), blocks, atts: [] };
+    return { subject: sub(subject), blocks, atts: [], campaign: `monthly-tr-${ym}` };
   }
   // نسخ الرسالة بتصميمها (HTML منسّق) للصقها في Gmail مباشرة
   async function copyRich(html, plain) {
@@ -297,7 +297,7 @@ ${siteBase()}#/join
     if (wa && waLink(wa)) blocks.push({ t: 'btn', text: 'تواصل معنا عبر واتساب', url: waLink(wa, 'السلام عليكم، فقدت رمز الدخول إلى حسابي في منصة مدرّبون سعوديّون وأرغب بإعادة إرساله.'), align: 'center' });
     blocks.push({ t: 'hr' });
     blocks.push({ t: 'p', text: sub(outro), align: 'start' });
-    return { subject: sub(subject), blocks, atts: [], counts: c };
+    return { subject: sub(subject), blocks, atts: [], counts: c, campaign: `daily-${new Date(c.now + 3 * 36e5).toISOString().slice(0, 10)}` };
   }
   window.mailDaily = function (body) {
     const D = window.__dailyUI = window.__dailyUI || { doc: null }, S = { ...dailyGet(), ...Object.fromEntries(['subject', 'intro', 'outro', 'exclude'].filter(k => D[k] != null).map(k => [k, D[k]])) };
@@ -326,16 +326,16 @@ ${siteBase()}#/join
     $('#dl-save', body).onclick = () => { const r = read(); Object.assign(D, r); Store.set('settings/daily', r); $('#dl-n', body).textContent = dailyEmails().length; toast('تم الحفظ'); };
     $('#dl-em', body).onclick = () => { const l = dailyEmails(); if (!l.length) return toast('لا توجد إيميلات لمدربين منشورة صفحاتهم', 'error'); copyText(l.join(', '), `نُسخ ${l.length} إيميلاً، الصقها في خانة المستلمين (BCC) في Gmail`); };
     const show = doc => {
-      const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts()), c = doc.counts;
+      const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts()), htmlF = mailHtml(doc, vars, mailOptsFinal()), c = doc.counts;
       $('#dl-out', body).innerHTML = `<div class="small" style="margin-bottom:8px"><b>الموضوع:</b> ${esc(doc.subject)}<br><span class="muted">الأعداد وقت التوليد (${esc(dayLong(c.now))}): فرص اليوم <b class="num">${c.day.n}</b> (إعلانات ${c.day.ads} + طلبات ${c.day.ask}) · الأسبوع <b class="num">${c.week.n}</b> (${c.week.ads} + ${c.week.ask}) · الشهر <b class="num">${c.month.n}</b> (${c.month.ads} + ${c.month.ask}) · وظائف الأسبوع <b class="num">${c.jobWeek}</b> · الشهر <b class="num">${c.jobMonth}</b></span></div>
         <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn primary" id="dl-copy"><i class="fa-regular fa-copy"></i> نسخ الرسالة بتصميمها (للصقها في Gmail)</button>
           <button class="btn" id="dl-subj"><i class="fa-solid fa-heading"></i> نسخ الموضوع</button><button class="btn" id="dl-html"><i class="fa-solid fa-code"></i> نسخ كود HTML</button>
           <button class="btn" id="dl-em2"><i class="fa-solid fa-at"></i> نسخ إيميلات المدربين</button></div>
         <iframe id="dl-frame" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>`;
       $('#dl-frame', body).srcdoc = html;
-      $('#dl-copy', body).onclick = async () => toast((await copyRich(html, mailPlain(doc, vars))) ? 'نُسخت الرسالة بتصميمها: افتح Gmail والصقها (Ctrl+V) في نص الرسالة' : 'تعذّر النسخ تلقائياً: حدّد المعاينة وانسخها يدوياً', 'ok');
+      $('#dl-copy', body).onclick = async () => toast((await copyRich(htmlF, mailPlain(doc, vars))) ? 'نُسخت الرسالة بتصميمها: افتح Gmail والصقها (Ctrl+V) في نص الرسالة' : 'تعذّر النسخ تلقائياً: حدّد المعاينة وانسخها يدوياً', 'ok');
       $('#dl-subj', body).onclick = () => copyText(doc.subject, 'نُسخ الموضوع');
-      $('#dl-html', body).onclick = () => copyText(html, 'نُسخ كود HTML');
+      $('#dl-html', body).onclick = () => copyText(htmlF, 'نُسخ كود HTML');
       $('#dl-em2', body).onclick = () => $('#dl-em', body).click();
     };
     $('#dl-gen', body).onclick = () => { const r = read(); Object.assign(D, r); D.doc = buildDaily(r); show(D.doc); };

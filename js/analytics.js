@@ -46,8 +46,20 @@ const Analytics = (() => {
     return (vp = Store.transaction('stats/visits', n => (Number(n) || 0) + 1).then(v => { sess('st-vn', String(v)); return { n: v, mine: true }; }, () => ({ n: total(), mine: false })));
   }
 
+  // زيارة قادمة من رسالة بريد (روابطها موسومة utm_source=email&utm_campaign=<حملة>&utm_content=<رابط>): تُعدّ مرة لكل جلسة، وتشمل المدربين المسجلين (جمهور الرسائل)، وتستثني المشرف والروبوتات
+  function mailHit() {
+    if (sess('st-mail') || isBot()) return;
+    const q = k => { try { return new URLSearchParams(location.search).get(k) || new URLSearchParams(location.hash.split('?')[1] || '').get(k) || ''; } catch { return ''; } };
+    if (q('utm_source') !== 'email') return;
+    const c = String(q('utm_campaign')).toLowerCase(); if (!/^[a-z0-9-]{3,40}$/.test(c)) return;
+    const u = Auth.current(); if (u && u.kind === 'admin') return;
+    const k = String(q('utm_content')).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'other';
+    sess('st-mail', '1'); bumpAll([`analytics/mail/${c}/v`, `analytics/mail/${c}/l/${k}`]);
+  }
+
   let last = '';
   function page() {
+    mailHit();
     const name = pageName(location.hash);
     if (!name || skip()) return;
     const key = location.hash.split('?')[0];

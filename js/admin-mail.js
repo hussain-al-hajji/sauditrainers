@@ -27,7 +27,7 @@ function mailDoc() {
   if (MailUI.doc) return MailUI.doc;
   let d = null;
   try { d = JSON.parse(localStorage.getItem(MAIL_DRAFT) || 'null'); } catch { /* ignore */ }
-  MailUI.doc = d && Array.isArray(d.blocks) ? { subject: d.subject || '', blocks: d.blocks, atts: Array.isArray(d.atts) ? d.atts : [] }
+  MailUI.doc = d && Array.isArray(d.blocks) ? { subject: d.subject || '', blocks: d.blocks, atts: Array.isArray(d.atts) ? d.atts : [], ...(d.campaign ? { campaign: d.campaign } : {}) }
     : { subject: '', blocks: [{ t: 'p', text: 'السلام عليكم ورحمة الله وبركاته\n\nأ. {first}،\n\n', align: 'start' }], atts: [] };
   return MailUI.doc;
 }
@@ -38,6 +38,9 @@ function mailVarsFor(r) {
   return { name, first: name.replace(/^(د|م|أ)\.\s*/, '').split(/\s+/)[0] || name, loginUrl: `${base}#/login`, siteUrl: base, profileUrl: r.slug ? `${base}t/${encodeURIComponent(r.slug)}/` : base };
 }
 const mailOpts = () => ({ site: siteBase(), assets: siteBase() });
+// للنسخ النهائية (نسخ لـGmail أو مسودة أو إرسال): يُضاف بكسل الفتح، أما المعاينة فتستعمل mailOpts بلا بكسل حتى لا تُحتسب فتحاً
+const mailOptsFinal = () => ({ ...mailOpts(), pixel: Automation.on ? Automation.url : '' });
+const mailCampaignToday = () => 'msg-' + new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 10);
 
 /* ===== المستلمون ===== */
 function mailTrainers() {
@@ -192,7 +195,7 @@ function mailCompose(body, main) {
   $('#matts', body).addEventListener('click', e => { const b = e.target.closest('[data-adel]'); if (b) { D.atts.splice(+b.dataset.adel, 1); mailSaveDraft(); renderAtts(); } });
   $('#addatt', body).onclick = () => { if (D.atts.length >= 5) { toast('الحد الأقصى 5 مرفقات', 'error'); return; } D.atts.push({ name: '', url: '' }); mailSaveDraft(); renderAtts(); };
   $('#mclear', body).onclick = async () => { if (await confirmBox('مسح الرسالة الحالية والبدء من جديد؟', { ok: 'مسح', danger: true })) { MailUI.doc = null; try { localStorage.removeItem(MAIL_DRAFT); } catch { /* ignore */ } aMail(main); } };
-  $('#mcopy', body).onclick = () => copyText(mailHtml(D, mailVarsFor({ name: 'الاسم', slug: '' }), mailOpts()), 'نُسخ كود HTML للرسالة');
+  $('#mcopy', body).onclick = () => copyText(mailHtml({ ...D, campaign: D.campaign || mailCampaignToday() }, mailVarsFor({ name: 'الاسم', slug: '' }), mailOptsFinal()), 'نُسخ كود HTML للرسالة');
   $('#mtest', body).onclick = () => mailSend(true, main);
   $('#msend', body).onclick = () => mailSend(false, main);
   renderSummary(); renderBlocks();
@@ -341,7 +344,7 @@ async function mailSend(test, main) {
   }
   const id = Store.newId(), rec = {};
   recips.forEach((r, i) => { rec['r' + i] = { email: r.email.slice(0, 120), name: (r.type === 't' || r.type === 'a' ? addrName(r.name, r.hon) : (r.name || '')).slice(0, 80), type: r.type, rid: r.id, ...(r.slug ? { slug: String(r.slug).slice(0, 80) } : {}) }; });
-  const doc = { blocks: D.blocks.map(b => ({ ...b })), atts: D.atts.filter(a => a.url).map(a => ({ name: a.name.trim().slice(0, 80), url: a.url.trim() })) };
+  const doc = { campaign: D.campaign || mailCampaignToday(), blocks: D.blocks.map(b => ({ ...b })), atts: D.atts.filter(a => a.url).map(a => ({ name: a.name.trim().slice(0, 80), url: a.url.trim() })) };
   const camp = { id, ts: Date.now(), subject: D.subject.trim().slice(0, 150), doc, recipients: rec, total: recips.length, sent: 0, failed: 0, status: 'queued', test: !!test, by: Security.adminName?.() || u?.email || 'مشرف' };
   if (!await Store.setConfirmed(`campaigns/${id}`, camp)) { toast('تعذّر حفظ الحملة (الصلاحيات)', 'error'); return; }
   await Automation.notify('campaign', id);

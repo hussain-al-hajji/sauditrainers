@@ -84,7 +84,7 @@ function moEmail(body, ctx) {
   const save = r => Store.set(key, { subject: r.subject, intro: r.intro, outro: r.outro });
   $('#mm-save', body).onclick = () => { save(read()); toast('تم الحفظ'); };
   const show = doc => {
-    const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts());
+    const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts()), htmlF = mailHtml(doc, vars, mailOptsFinal());
     $('#mm-out', body).innerHTML = `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><b>الموضوع:</b> <span>${esc(doc.subject)}</span></div>
       ${tr ? `<div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn gold" id="mm-draft"><i class="fa-brands fa-google"></i> إنشاء مسودة في Gmail (BCC لكل المدربين المسجلين)</button></div><div id="mm-draft-st" class="small" style="margin-bottom:8px"></div>` : ''}
       <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn primary" id="mm-copy"><i class="fa-regular fa-copy"></i> نسخ الرسالة بتصميمها (للصقها في Gmail)</button>
@@ -92,14 +92,14 @@ function moEmail(body, ctx) {
         <button class="btn" id="mm-send"><i class="fa-solid fa-paper-plane"></i> فتحها للإرسال من المنصة</button></div>
       <iframe id="mm-frame" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe>`;
     $('#mm-frame', body).srcdoc = html;
-    $('#mm-copy', body).onclick = async () => toast((await K.copyRich(html, mailPlain(doc, vars))) ? 'نُسخت الرسالة بتصميمها: افتح Gmail والصقها (Ctrl+V) في نص الرسالة' : 'تعذّر النسخ تلقائياً: حدّد المعاينة وانسخها يدوياً', 'ok');
+    $('#mm-copy', body).onclick = async () => toast((await K.copyRich(htmlF, mailPlain(doc, vars))) ? 'نُسخت الرسالة بتصميمها: افتح Gmail والصقها (Ctrl+V) في نص الرسالة' : 'تعذّر النسخ تلقائياً: حدّد المعاينة وانسخها يدوياً', 'ok');
     if (tr) $('#mm-draft', body).onclick = async ev => {
       const btn = ev.currentTarget, st = $('#mm-draft-st', body);
       if (!Automation.on) return toast('الربط مع Apps Script غير مفعّل (automationUrl في js/config.js)', 'error');
       if (!await confirmBox(`ستُنشأ <b>مسودة في Gmail بريد المنصة</b> بهذه الرسالة، وفي خانة <b>BCC</b> إيميلات كل المدربين المسجلين (بمن فيهم الشهر المجاني ومن انتهت تجربتهم، عدا المخفيين يدوياً ومن ألغوا الاشتراك). لن يُرسل شيء قبل أن تفتح المسودة وترسلها من Gmail.`, { ok: 'إنشاء المسودة' })) return;
       const label = btn.innerHTML; btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الإنشاء في Gmail…'; st.innerHTML = '';
       try {
-        const id = await Store.pushConfirmed('monthlyDrafts', { ts: Date.now(), ym: Y.ym, subject: doc.subject, html, plain: mailPlain(doc, vars) });
+        const id = await Store.pushConfirmed('monthlyDrafts', { ts: Date.now(), ym: Y.ym, subject: doc.subject, html: htmlF, plain: mailPlain(doc, vars) });
         if (!id) throw new Error('تعذّر حفظ الرسالة في القاعدة');
         await Automation.notify('draft', id);
         let r = null;
@@ -113,7 +113,7 @@ function moEmail(body, ctx) {
       } catch (e) { st.innerHTML = `<div class="banner warn"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(e.message || e)}. تأكد أنك نسخت <code>Daily.gs</code> و<code>Code.gs</code> المحدّثين إلى Apps Script ونشرت نسخة جديدة من تطبيق الويب.</span></div>`; }
       btn.disabled = false; btn.innerHTML = label;
     };
-    $('#mm-html', body).onclick = () => copyText(html, 'نُسخ كود HTML');
+    $('#mm-html', body).onclick = () => copyText(htmlF, 'نُسخ كود HTML');
     $('#mm-subj', body).onclick = () => copyText(doc.subject, 'نُسخ الموضوع');
     $('#mm-send', body).onclick = async () => {
       const cur = mailDoc(); if ((cur.blocks.length > 1 || cur.subject) && !await confirmBox('سيستبدل ذلك المسودة الحالية في «المراسلة ← كتابة الرسالة». متابعة؟', { ok: 'متابعة' })) return;
