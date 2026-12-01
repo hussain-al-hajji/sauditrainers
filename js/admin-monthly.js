@@ -25,7 +25,7 @@ function aMonthly(main) {
     </div>
     <div class="mail-tabs" style="margin-top:12px">${TABS.map(([k, i, l]) => `<button data-mo="${k}" class="${P.tab === k ? 'on' : ''}"><i class="${i.includes(' ') ? i : 'fa-solid ' + i}"></i>${l}</button>`).join('')}</div>
     <div id="mo-body"></div>`;
-  $('#mo-ym', main).onchange = e => { U.ym = e.target.value; U.doc = null; aMonthly(main); };
+  $('#mo-ym', main).onchange = e => { U.ym = e.target.value; U.doc = null; MonthlyTrUI.doc = null; aMonthly(main); };
   $$('[data-mo]', main).forEach(b => b.onclick = () => { P.tab = b.dataset.mo; aMonthly(main); });
   const body = $('#mo-body', main), again = () => aMonthly(main);
   ({ site: moSite, pdf: moPdf, email: moEmail, wa: moWa, social: moSocial })[P.tab](body, { d, pub, again });
@@ -57,22 +57,31 @@ function moPdf(body, { d }) {
 }
 
 /* ===== الإيميل (قالب جاهز للجيميل، أو فتحه للإرسال من المنصة) ===== */
-function moEmail(body) {
-  const K = MonthlyKit, U = MonthlyUI;
-  const S = { ...K.getM(), ...Object.fromEntries(['subject', 'intro', 'outro'].filter(k => U[k] != null).map(k => [k, U[k]])) };
-  body.innerHTML = `<div class="pbox">
-    <h3><i class="fa-solid fa-calendar-check"></i> رسالة النشرة الشهرية - قالب جاهز للجيميل</h3>
-    <p class="small muted">تُولَّد عن الشهر المختار: زيارات الشهر والإجمالي، فرص التعاون والوظائف، مجالات التدريب المطلوبة، أخبار المدربين، ثم مزايا المنصة وحساب المدرب ونموذج البطاقة، وزر «سجّل كمدرب سعودي» يتكرر خلالها. المستلمون المتاحون الآن: <b class="num">${mailApplicants().length + mailInvitees().filter(r => !r.optOut).length}</b>.</p>
+function moEmail(body, ctx) {
+  const K = MonthlyKit, Y = MonthlyUI, P = MonthlyPage, tr = P.aud !== 'pub';
+  // نسختان: «للمدربين المسجلين» (بلا دعاية) و«للجمهور غير المسجلين» (بدعاية ومزايا وتسجيل)؛ لكل منهما نصوصها المحفوظة ومسودتها
+  const U = tr ? MonthlyTrUI : Y, get = tr ? K.getMT : K.getM, key = tr ? 'settings/monthlyTr' : 'settings/monthly', build = tr ? K.buildMonthlyTrainers : K.buildMonthly;
+  const S = { ...get(), ...Object.fromEntries(['subject', 'intro', 'outro'].filter(k => U[k] != null).map(k => [k, U[k]])) };
+  const nTr = mailTrainers().filter(r => r.email && !r.optOut).length, nUn = mailApplicants().length + mailInvitees().filter(r => !r.optOut).length;
+  body.innerHTML = `<div class="mail-tabs" style="margin-bottom:10px">
+      <button data-aud="tr" class="${tr ? 'on' : ''}"><i class="fa-solid fa-id-card"></i>للمدربين المسجلين <span class="badge num">${nTr}</span></button>
+      <button data-aud="pub" class="${tr ? '' : 'on'}"><i class="fa-solid fa-user-clock"></i>للجمهور (غير المسجلين) <span class="badge num">${nUn}</span></button></div>
+    <div class="pbox">
+    <h3><i class="fa-solid fa-calendar-check"></i> ${tr ? 'نشرة المدربين المسجلين' : 'نشرة الجمهور (غير المسجلين)'} - قالب جاهز للجيميل</h3>
+    <p class="small muted">${tr
+      ? 'موجّهة لمن سجّل فعلاً، بلا دعاية ولا تسجيل ولا مزايا ولا أسعار: أرقام الشهر، وأين يجد الفرص والوظائف في حسابه، وأكثر الموضوعات طلباً، وأخبار زملائه، مع دعوة لكتابة خبره. التخاطب يُخصَّص باسم كل مدرب عند الإرسال من المنصة.'
+      : 'موجّهة لمن لم يسجّل: زيارات الشهر والإجمالي، فرص التعاون والوظائف، مجالات التدريب المطلوبة، أخبار المدربين، ثم مزايا المنصة وحساب المدرب ونموذج البطاقة، وزر «سجّل كمدرب سعودي» يتكرر خلالها.'}</p>
     <button class="btn primary" id="mm-gen"><i class="fa-solid fa-wand-magic-sparkles"></i> توليد الرسالة</button>
     <div id="mm-out" style="margin-top:12px"></div>
     <details style="margin-top:12px"><summary style="cursor:pointer"><b><i class="fa-solid fa-pen"></i> النصوص الثابتة (العنوان والمقدمة والخاتمة)</b></summary>
       ${field('عنوان الرسالة (Subject)', `<input id="mm-sub" value="${esc(S.subject)}">`, 'استعمل {month} لاسم الشهر')}
       ${field('المقدمة', `<textarea id="mm-intro" rows="5">${esc(S.intro)}</textarea>`, 'استعمل {month} لاسم الشهر و**نص** للخط العريض')}
-      <div class="banner info"><i class="fa-solid fa-gem"></i><span>مزايا المنصة وحساب المدرب والعوائد (ومنها الموسومة «حصرية للمشتركين») تُسحب تلقائياً من «المحتوى العام ← المزايا والعوائد»، فلا تُكتب هنا.</span></div>
+      ${tr ? '' : '<div class="banner info"><i class="fa-solid fa-gem"></i><span>مزايا المنصة وحساب المدرب والعوائد (ومنها الموسومة «حصرية للمشتركين») تُسحب تلقائياً من «المحتوى العام ← المزايا والعوائد»، فلا تُكتب هنا.</span></div>'}
       ${field('الخاتمة', `<textarea id="mm-outro" rows="4">${esc(S.outro)}</textarea>`)}
       <button class="btn" id="mm-save"><i class="fa-solid fa-floppy-disk"></i> حفظ النصوص</button></details></div>`;
-  const read = () => ({ ym: U.ym, subject: $('#mm-sub', body).value.trim(), intro: $('#mm-intro', body).value.trim(), outro: $('#mm-outro', body).value.trim() });
-  const save = r => Store.set('settings/monthly', { subject: r.subject, intro: r.intro, outro: r.outro });
+  $$('[data-aud]', body).forEach(b => b.onclick = () => { P.aud = b.dataset.aud; moEmail(body, ctx); });
+  const read = () => ({ ym: Y.ym, subject: $('#mm-sub', body).value.trim(), intro: $('#mm-intro', body).value.trim(), outro: $('#mm-outro', body).value.trim() });
+  const save = r => Store.set(key, { subject: r.subject, intro: r.intro, outro: r.outro });
   $('#mm-save', body).onclick = () => { save(read()); toast('تم الحفظ'); };
   const show = doc => {
     const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts());
@@ -88,11 +97,12 @@ function moEmail(body) {
     $('#mm-send', body).onclick = async () => {
       const cur = mailDoc(); if ((cur.blocks.length > 1 || cur.subject) && !await confirmBox('سيستبدل ذلك المسودة الحالية في «المراسلة ← كتابة الرسالة». متابعة؟', { ok: 'متابعة' })) return;
       MailUI.doc = doc; mailSaveDraft();
-      MailUI.mode = 'unreg'; MailUI.q = ''; MailUI.sel = new Set(mailRcptPools().unreg.filter(x => x.email && !x.optOut).map(x => x.k));
-      MailUI.tab = 'compose'; Pages.admin.tab = 'mail'; App.render(); toast('جُهّزت الرسالة وحُدّد المستلمون (غير المسجلون والمدعوّون): راجعها ثم أرسل');
+      const pool = mailRcptPools()[tr ? 'trainers' : 'unreg'];
+      MailUI.mode = tr ? 'trainers' : 'unreg'; MailUI.q = ''; MailUI.sel = new Set(pool.filter(x => x.email && !x.optOut).map(x => x.k));
+      MailUI.tab = 'compose'; Pages.admin.tab = 'mail'; App.render(); toast(`جُهّزت الرسالة وحُدّد المستلمون (${tr ? 'المدربون المسجلون' : 'غير المسجلين والمدعوّون'}): راجعها ثم أرسل`);
     };
   };
-  $('#mm-gen', body).onclick = () => { const r = read(); Object.assign(U, r); save(r); U.doc = K.buildMonthly(r); show(U.doc); };
+  $('#mm-gen', body).onclick = () => { const r = read(); Object.assign(U, r); save(r); U.doc = build(r); show(U.doc); };
   if (U.doc) show(U.doc);
 }
 

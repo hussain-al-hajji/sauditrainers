@@ -13,7 +13,14 @@ const MONTHLY_DEFAULT = {
   intro: 'السلام عليكم ورحمة الله وبركاته\n\nزميلنا المدرب / زميلتنا المدربة،\n\nنضع بين يديك **حصاد منصة «مدرّبون سعوديّون» لشهر {month}**: أرقام الزيارات وفرص التدريب والوظائف، وأبرز أخبار المدربين، وتعريف بما تقدمه المنصة للمدرب السعودي.',
   outro: 'يسعدنا انضمامك إلى مجتمع المدربين السعوديين، وإن كان لديك أي استفسار فنحن بخدمتك.\n\nمع خالص التحية،\n**فريق منصة مدرّبون سعوديّون**'
 };
+// نسخة النشرة الشهرية للمدربين المسجلين فعلاً: بلا دعاية للموقع ولا تسجيل ولا مزايا ولا أسعار
+const MONTHLY_TR_DEFAULT = {
+  subject: 'نشرة {month} لمدربي منصة مدرّبون سعوديّون',
+  intro: 'السلام عليكم ورحمة الله وبركاته\n\nأ. {first}،\n\nنضع بين يديك **نشرة شهر {month}** في منصة «مدرّبون سعوديّون»: أرقام الشهر، والموضوعات التي طلبتها الجهات، وأخبار وإنجازات زملائك المدربين.',
+  outro: 'نشكر لك ثقتك بمنصتك، ونتطلع إلى أن نقرأ أخبارك وإنجازاتك في الشهر القادم.\n\nمع خالص التحية،\n**فريق منصة مدرّبون سعوديّون**'
+};
 const MonthlyUI = { ym: '', subject: null, intro: null, outro: null, doc: null };
+const MonthlyTrUI = { subject: null, intro: null, outro: null, doc: null };
 const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro: null, outro: null };
 
 (() => {
@@ -178,6 +185,31 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
     blocks.push({ t: 'p', text: sub(outro), align: 'start' });
     return { subject: sub(subject), blocks, atts: [] };
   }
+  /* النشرة الشهرية للمدربين المسجلين: أرقام الشهر ← ما طلبته الجهات ← أخبار الزملاء ← ما تفعله الآن في حسابك.
+   * لا تحوي دعاية للموقع ولا زر تسجيل ولا مزايا ولا أسعار ولا نموذج بطاقة (هذه للجمهور في النسخة العامة). */
+  const getMT = () => ({ ...MONTHLY_TR_DEFAULT, ...(Store.get('settings/monthlyTr') || {}) });
+  function buildMonthlyTrainers({ ym, subject, intro, outro }) {
+    const base = siteBase(), blocks = [], mname = ymLabel(ym), last = new Date(+ym.slice(0, 4), +ym.slice(5, 7), 0).getDate(), login = `${base}#/login`;
+    const sub = x => String(x || '').replace(/\{month\}/g, mname);
+    const d = reportData(ym), TOP = 15;
+    blocks.push({ t: 'h', text: `نشرة ${mname} · منصة مدرّبون سعوديّون`, align: 'start' });
+    blocks.push({ t: 'p', text: sub(intro), align: 'start' });
+    blocks.push({ t: 'h', text: `📊 أرقام المنصة في شهر ${mname}`, align: 'start' });
+    d.stats.forEach(s => blocks.push({ t: 'stat', num: s.num, text: s.label, ...(s.note ? { note: s.note } : {}) }));
+    blocks.push({ t: 'box', text: '🔑 **أين تجد الفرص والوظائف؟**\nادخل حسابك: الفرص في تبويب **«طلبات عامة»**، ووظائف التدريب في تبويب **«وظائف التدريب»** (يُفتح لأصحاب الاشتراك الكامل).' });
+    blocks.push({ t: 'btn', text: 'ادخل حسابك وتصفّح الفرص', url: login, align: 'center' });
+    if (d.titles.length) {
+      const more = d.titles.length - TOP;
+      blocks.push({ t: 'h', text: '🎯 أكثر الموضوعات التي طلبتها الجهات هذا الشهر', align: 'start' });
+      blocks.push({ t: 'box', text: d.titles.slice(0, TOP).map(x => `• **${x.c}**${x.city ? ` — ${x.city}` : ''}${x.n > 0 ? ` (${num(x.n)} ${x.n === 1 ? 'فرصة' : 'فرص'})` : ''}`).join('\n') + (more > 0 ? `\n\nو${num(more)} موضوعاً آخر في النشرة الكاملة.` : '') });
+      blocks.push({ t: 'p', text: 'راجع تخصصاتك وموضوعاتك في صفحتك الشخصية لتتوافق مع ما يُطلب.', align: 'start' });
+      blocks.push({ t: 'btn', text: 'اقرأ النشرة كاملة وحمّلها PDF', url: `${base}monthly/?m=${ym}`, align: 'center' });
+    }
+    newsBlocks(blocks, `${ym}-01`, `${ym}-${String(last).padStart(2, '0')}`, base, login, false, `📰 أخبار الزملاء المدربين خلال شهر ${mname}`);
+    blocks.push({ t: 'hr' });
+    blocks.push({ t: 'p', text: sub(outro), align: 'start' });
+    return { subject: sub(subject), blocks, atts: [] };
+  }
   // نسخ الرسالة بتصميمها (HTML منسّق) للصقها في Gmail مباشرة
   async function copyRich(html, plain) {
     try { await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([plain], { type: 'text/plain' }) })]); return true; } catch { /* نحاول الطريقة البديلة */ }
@@ -186,7 +218,7 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
     let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ } sel.removeAllRanges(); box.remove(); return ok;
   }
   // أدوات بيانات النشرة الشهرية: تُستعمل من صفحة «النشرة الشهرية» المستقلة (js/admin-monthly.js)
-  window.MonthlyKit = { reportData, promoText, buildMonthly, getM, ymLabel, monthOptions, prevMonth, copyRich, monthVisits, ymOfTs };
+  window.MonthlyKit = { reportData, promoText, buildMonthly, buildMonthlyTrainers, getM, getMT, ymLabel, monthOptions, prevMonth, copyRich, monthVisits, ymOfTs };
 
   // بيانات التقرير الشهري (PDF): هي نفسها أرقام الرسالة الشهرية لغير المسجلين حتى لا يختلف الرقم بين الموضعين
   function reportData(ym) {
