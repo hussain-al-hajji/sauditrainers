@@ -275,7 +275,7 @@ ${siteBase()}#/join
   const dayShort = ts => new Date(ts).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Asia/Riyadh' });
   const dailyNorm = x => String(x || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   const dailyExcluded = (t, email, list) => list.some(l => { l = dailyNorm(l); return l && (l.includes('@') ? l === email : (dailyNorm(t.name).includes(l) || dailyNorm(t.code) === l || dailyNorm(t.id) === l)); });
-  const dailyEmails = () => { const oo = MailOpt.set(), ex = String((window.__dailyUI && window.__dailyUI.exclude != null ? window.__dailyUI.exclude : dailyGet().exclude) || '').split('\n').filter(x => x.trim()); return [...new Set(Data.live().map(t => { const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !dailyExcluded(t, e, ex) && !MailOpt.has(e, oo) ? e : ''; }).filter(Boolean))]; };
+  const dailyEmails = () => { const oo = MailOpt.set(), ex = String((window.__dailyUI && window.__dailyUI.exclude != null ? window.__dailyUI.exclude : dailyGet().exclude) || '').split('\n').filter(x => x.trim()); return [...new Set(Store.list('trainers').filter(t => t && t.status === 'active').map(t => { const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !dailyExcluded(t, e, ex) && !MailOpt.has(e, oo) ? e : ''; }).filter(Boolean))]; };
   function buildDaily({ subject, intro, outro }) {
     const base = siteBase(), c = dailyCounts(), blocks = [], date = dayLong(c.now), wa = (Data.content().contact || {}).whatsapp || window.ST_CONFIG.platformWhatsapp || '';
     const sub = x => String(x || '').replace(/\{date\}/g, date);
@@ -317,13 +317,26 @@ ${siteBase()}#/join
         <button class="btn" id="dl-save"><i class="fa-solid fa-floppy-disk"></i> حفظ النصوص</button></details></div>`;
     const read = () => ({ subject: $('#dl-sub', body).value.trim(), intro: $('#dl-intro', body).value.trim(), outro: $('#dl-outro', body).value.trim(), exclude: $('#dl-ex', body).value.trim() });
     const drawOpt = () => {
-      const hs = Object.keys(Store.get('mailOptOut') || {}); if (!hs.length) { $('#dl-opt', body).innerHTML = ''; return; }
-      const mails = [...Store.list('trainers').map(t => ({ n: t.name, e: String((Store.get(`private/${t.id}`) || {}).email || '').trim() })), ...Store.list('invitees').map(i => ({ n: i.name || '', e: String(i.email || '').trim() }))].filter(x => x.e), known = new Map(mails.map(x => [MailOpt.hash(x.e), x]));
-      $('#dl-opt', body).innerHTML = `<b><i class="fa-solid fa-ban"></i> ألغوا الاشتراك من الرسائل الدورية (${hs.length}):</b> ` + hs.map(h => { const k = known.get(h); return `<span class="pill gray" style="margin:2px">${esc(k ? (k.n || k.e) : 'بريد غير مسجّل في المنصة')} <a href="javascript:void 0" data-optx="${h}" title="إعادة التفعيل">×</a></span>`; }).join('') + ' <span class="muted">(لا تُضاف إيميلاتهم إلى القوائم ولا إلى نسخ إيميلات المدربين)</span>';
-      $$('[data-optx]', body).forEach(a => a.onclick = async () => { if (await confirmBox('إعادة تفعيل الرسائل لهذا البريد؟', { ok: 'إعادة التفعيل' })) { await Store.remove(`mailOptOut/${a.dataset.optx}`); drawOpt(); $('#dl-n', body).textContent = dailyEmails().length; } });
+      const oo = MailOpt.set(), exEl = $('#dl-ex', body), ex = String(exEl ? exEl.value : S.exclude || '').split('\n').filter(x => x.trim());
+      const rows = [];
+      Store.list('trainers').filter(t => t && t.status === 'active').forEach(t => {
+        const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return;
+        if (dailyExcluded(t, e, ex)) rows.push({ n: t.name, e, why: 'مستثنى يدوياً' });
+        else if (MailOpt.has(e, oo)) rows.push({ n: t.name, e, why: 'ألغى الاشتراك', h: MailOpt.hash(e) });
+      });
+      const seenH = new Set(rows.filter(r => r.h).map(r => r.h));
+      Store.list('invitees').forEach(i => { const e = String(i.email || '').trim().toLowerCase(); if (e && MailOpt.has(e, oo) && !seenH.has(MailOpt.hash(e))) { seenH.add(MailOpt.hash(e)); rows.push({ n: i.name || '', e, why: 'ألغى الاشتراك', h: MailOpt.hash(e) }); } });
+      const other = Object.keys(Store.get('mailOptOut') || {}).filter(h => !seenH.has(h)).length;
+      if (!rows.length && !other) { $('#dl-opt', body).innerHTML = '<span class="muted">لا يوجد مستبعدون حالياً.</span>'; return; }
+      $('#dl-opt', body).innerHTML = `<b><i class="fa-solid fa-ban"></i> المستبعدون من الرسالة اليومية (${rows.length}${other ? ` + ${other} بريد ألغى الاشتراك وغير مرتبط بمدرب` : ''}):</b>
+        <div class="sp-wrap" style="margin-top:6px"><table class="sp-tbl"><thead><tr><th>الاسم</th><th>الإيميل</th><th>السبب</th><th></th></tr></thead><tbody>${rows.map(r => `<tr><td>${esc(r.n || '—')}</td><td dir="ltr">${esc(r.e)}</td><td>${esc(r.why)}</td><td>${r.h ? `<a href="javascript:void 0" data-optx="${r.h}" title="إعادة التفعيل">إعادة التفعيل</a>` : ''}</td></tr>`).join('')}</tbody></table></div>
+        ${rows.length ? '<button type="button" class="btn sm ghost" id="dl-excopy" style="margin-top:6px"><i class="fa-regular fa-copy"></i> نسخ إيميلات المستبعدين</button>' : ''}
+        <p class="muted" style="margin:6px 0 0">المستثنون يدوياً يُعدَّلون من خانة «مدربون مستثنون» أعلاه. من ألغى الاشتراك يُحفظ بصيغة مشفّرة، فيُعرض إيميله هنا إن كان لمدرب أو مدعو معروف فقط.</p>`;
+      $('#dl-excopy', body) && ($('#dl-excopy', body).onclick = () => copyText(rows.map(r => r.e).join(', '), `نُسخ ${rows.length} إيميلاً`));
+      $$('[data-optx]', body).forEach(x => x.onclick = async () => { if (await confirmBox('إعادة تفعيل الرسائل لهذا البريد؟', { ok: 'إعادة التفعيل' })) { await Store.remove(`mailOptOut/${x.dataset.optx}`); drawOpt(); $('#dl-n', body).textContent = dailyEmails().length; } });
     };
     drawOpt();
-    $('#dl-save', body).onclick = () => { const r = read(); Object.assign(D, r); Store.set('settings/daily', r); $('#dl-n', body).textContent = dailyEmails().length; toast('تم الحفظ'); };
+    $('#dl-save', body).onclick = () => { const r = read(); Object.assign(D, r); Store.set('settings/daily', r); $('#dl-n', body).textContent = dailyEmails().length; drawOpt(); toast('تم الحفظ'); };
     $('#dl-em', body).onclick = () => { const l = dailyEmails(); if (!l.length) return toast('لا توجد إيميلات لمدربين منشورة صفحاتهم', 'error'); copyText(l.join(', '), `نُسخ ${l.length} إيميلاً، الصقها في خانة المستلمين (BCC) في Gmail`); };
     const show = doc => {
       const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts()), htmlF = mailHtml(doc, vars, mailOptsFinal()), c = doc.counts;
