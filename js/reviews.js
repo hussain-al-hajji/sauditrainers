@@ -69,7 +69,7 @@ const Reviews = (() => {
       $('#rvf', host).onsubmit = async e => {
         e.preventDefault(); const f = e.target, btn = $('button[type=submit]', f);
         if (f.website.value) { host.innerHTML = '<div class="empty"><i class="fa-solid fa-circle-check"></i><h3>شكراً لك</h3></div>'; return; }   // فخ للروبوتات
-        const rec = { id: tk, trainerId: link.trainerId, name: f.name.value.trim(), text: plainText(f.text.value.trim()), status: 'pending', ts: Date.now() };
+        const rec = { id: tk, trainerId: link.trainerId, name: f.name.value.trim(), text: plainText(f.text.value.trim()), status: 'pending', ts: Store.now() };
         ['org', 'role', 'contact'].forEach(k => { const v = f[k].value.trim(); if (v) rec[k] = v; }); if (rating) rec.rating = rating;
         const lks = readLinks(f); if (!lks) return toast('الروابط يجب أن تبدأ بـ https://', 'err'); if (lks.length) rec.links = lks;
         if (rec.text.length < 20 || rec.name.length < 3) return toast('أكمل الاسم والتوصية (20 حرفاً على الأقل)', 'err');

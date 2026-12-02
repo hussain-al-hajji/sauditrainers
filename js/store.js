@@ -99,6 +99,7 @@ const Store = (() => {
     // للاختبار فقط: الاتصال بمحاكيات Firebase المحلية عند تحديدها في الإعدادات
     if (CFG.emulators?.database) { const [h, p] = CFG.emulators.database.split(':'); db.useEmulator(h, +p); }
     rootRef = db.ref(CFG.dbRoot || 'sauditrainers');
+    db.ref('.info/serverTimeOffset').on('value', snap => { skew = Number(snap.val()) || 0; });   // فرق ساعة الجهاز عن الخادم: قواعد القاعدة ترفض تاريخاً متقدماً عن الخادم بأكثر من دقيقة
     db.ref('.info/connected').on('value', snap => {
       connected = !!snap.val();
       if (connected) everConnected = true;
@@ -244,6 +245,8 @@ const Store = (() => {
     if (!rootRef) set('meta/seeded', Date.now());
   }
 
+  let skew = 0;
+  const now = () => Date.now() + skew;   // وقت الخادم التقريبي لحقول ts في نماذج الزوار
   let lastError = null;
   // عند رفض الحفظ نعيد تحميل البيانات من الخادم حتى لا تُعرض تغييرات لم تُحفظ فعلياً
   function writeFailed(err, path = '') {
@@ -345,7 +348,7 @@ const Store = (() => {
   const subscribe = fn => { subs.add(fn); return () => subs.delete(fn); };
   const dump = () => JSON.parse(JSON.stringify(state || {}));
 
-  return { init, get, list, set, setConfirmed, pushConfirmed, update, remove, push, bump, transaction, newId, subscribe, seedOnce, dump, setScope, watch, readOnce, secondaryAuth,
+  return { now, init, get, list, set, setConfirmed, pushConfirmed, update, remove, push, bump, transaction, newId, subscribe, seedOnce, dump, setScope, watch, readOnce, secondaryAuth,
     get auth() { return authApi; }, get hasAuth() { return !!authApi; }, get scope() { return scopeKey; },
     get mode() { return mode; }, get lastError() { return lastError; },
     get connected() { return connected; }, get everConnected() { return everConnected; }, get pending() { return pending; } };

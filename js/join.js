@@ -88,7 +88,7 @@ Pages.join = {
       const d = FormKit.read(form);
       if (!d.agree) { toast('يلزم الإقرار والموافقة قبل الإرسال', 'error'); return; }
       const id = appId();
-      const rec = { ...Data.pick(d, Data.PUBLIC_FIELDS), phone: phoneDigits(d.phone), email: String(d.email || '').toLowerCase(), id, ts: Date.now(), status: 'new' };
+      const rec = { ...Data.pick(d, Data.PUBLIC_FIELDS), phone: phoneDigits(d.phone), email: String(d.email || '').toLowerCase(), id, ts: Store.now(), status: 'new' };
       if (d.cvUrl) rec.cvUrl = d.cvUrl;
       if (d.tot) rec.tot = true;
       rec.ack = true;
@@ -101,7 +101,7 @@ Pages.join = {
         toast('تعذّر إرسال الطلب ولم يُحفظ. بياناتك محفوظة في هذه الصفحة؛ أعد المحاولة أو تواصل مع الإدارة.', 'error');
         return;
       }
-      await Store.setConfirmed(`appStatus/${id}`, { status: 'new', ts: Date.now() });
+      await Store.setConfirmed(`appStatus/${id}`, { status: 'new', ts: Store.now() });
       Automation.notify('application', id); Analytics.event('join', { day: 'joins' });
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       $('.wiz-main', root).innerHTML = `<div class="done-card">

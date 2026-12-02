@@ -290,7 +290,7 @@ function leadForm(t) {
     if (!validPhone(d.phone)) { toast('رقم الجوال غير صحيح', 'error'); return; }
     if (d.email && !validEmail(d.email)) { toast('البريد الإلكتروني غير صحيح', 'error'); return; }
     if (!TRAIN_LANG_LEAD.some(x => x[0] === d.lang)) { toast('اختر لغة التدريب المطلوبة', 'error'); return; }
-    const id = await Store.pushConfirmed('leads', { ...d, phone: phoneDigits(d.phone), trainerId: t.id, trainerName: t.name, ts: Date.now(), status: 'new' });
+    const id = await Store.pushConfirmed('leads', { ...d, phone: phoneDigits(d.phone), trainerId: t.id, trainerName: t.name, ts: Store.now(), status: 'new' });
     if (!id) { toast('تعذّر إرسال الطلب، أعد المحاولة', 'error'); return; }
     Automation.notify('lead', id); Analytics.event('lead', { day: 'contacts' });
     m.close();
@@ -348,7 +348,7 @@ Pages.request = {
       if (!validPhone(d.phone)) { toast('رقم الجوال غير صحيح', 'error'); return; }
       if (!TRAIN_LANG_LEAD.some(x => x[0] === d.lang)) { toast('اختر لغة التدريب المطلوبة', 'error'); return; }
       const matches = Data.match(d).map(x => x.t.id);
-      const rid = await Store.pushConfirmed('requests', { ...d, phone: phoneDigits(d.phone), size: Number(d.size) || 0, matches, ts: Date.now(), status: 'new' });
+      const rid = await Store.pushConfirmed('requests', { ...d, phone: phoneDigits(d.phone), size: Number(d.size) || 0, matches, ts: Store.now(), status: 'new' });
       if (!rid) { toast('تعذّر إرسال الطلب، أعد المحاولة', 'error'); return; }
       Automation.notify('request', rid); Analytics.event('request', { day: 'requests' });
       form.innerHTML = `<div class="done-card"><div class="big"><i class="fa-solid fa-check"></i></div><h2>تم استلام طلبك</h2><p class="muted">سيتواصل معك فريق المنصة بالترشيحات المناسبة قريباً. يمكنك أيضاً التواصل مباشرة مع المدربين المقترحين.</p><a class="btn primary" href="#/trainers">تصفّح المدربين</a></div>`;
@@ -396,7 +396,7 @@ Pages.halls = {
       e.preventDefault();
       const d = formData(form);
       if (!validPhone(d.phone)) { toast('رقم الجوال غير صحيح', 'error'); return; }
-      if (!await Store.pushConfirmed('hallReqs', { ...d, phone: phoneDigits(d.phone), capacity: Number(d.capacity) || 0, ts: Date.now(), status: 'new' })) { toast('تعذّر الإرسال، أعد المحاولة', 'error'); return; }
+      if (!await Store.pushConfirmed('hallReqs', { ...d, phone: phoneDigits(d.phone), capacity: Number(d.capacity) || 0, ts: Store.now(), status: 'new' })) { toast('تعذّر الإرسال، أعد المحاولة', 'error'); return; }
       form.innerHTML = `<div class="done-card"><div class="big"><i class="fa-solid fa-check"></i></div><h2>تم الإرسال</h2><p class="muted">سيتواصل معك فريق المنصة قريباً.</p></div>`;
     };
   }
@@ -471,7 +471,7 @@ Pages.unsubscribe = {
       e.preventDefault(); const em = MailOpt.norm(e.target.email.value), er = $('#ue', root); er.textContent = '';
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { er.textContent = 'اكتب بريداً إلكترونياً صحيحاً'; return; }
       const b = e.target.querySelector('button'); b.disabled = true;
-      const ok = await Store.setConfirmed(`mailOptOut/${MailOpt.hash(em)}`, { ts: Date.now() });
+      const ok = await Store.setConfirmed(`mailOptOut/${MailOpt.hash(em)}`, { ts: Store.now() });
       b.disabled = false;
       if (!ok) { er.textContent = 'تعذّر تسجيل الطلب الآن، أعد المحاولة بعد قليل أو تواصل معنا.'; return; }
       e.target.hidden = true; $('#ud', root).hidden = false;
