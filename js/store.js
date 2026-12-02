@@ -250,7 +250,11 @@ const Store = (() => {
     console.error(err);
     lastError = { message: err.message || String(err), ts: Date.now() };
     const denied = /permission[_ ]denied/i.test(lastError.message) || err.code === 'PERMISSION_DENIED';
-    window.toast && toast(denied ? `رفضت قواعد Firebase الحفظ (PERMISSION_DENIED) في [${path || '؟'}] بحساب [${(window.firebase && firebase.auth && firebase.auth().currentUser && (firebase.auth().currentUser.email || firebase.auth().currentUser.uid)) || 'غير مسجّل'}]. تأكد من نشر أحدث ملف database.rules.json في Realtime Database ← Rules.` : 'لم يتم الحفظ في قاعدة البيانات: ' + lastError.message, 'error');
+    // التفاصيل التقنية (المسار والحساب وتعليمات نشر القواعد) للإدارة فقط؛ الزائر والمدرب يريان رسالة مفهومة
+    const isAdmin = (() => { try { return window.Auth && Auth.current()?.kind === 'admin'; } catch { return false; } })();
+    const tech = denied ? `رفضت قواعد Firebase الحفظ (PERMISSION_DENIED) في [${path || '؟'}] بحساب [${(window.firebase && firebase.auth && firebase.auth().currentUser && (firebase.auth().currentUser.email || firebase.auth().currentUser.uid)) || 'غير مسجّل'}]. تأكد من نشر أحدث ملف database.rules.json في Realtime Database ← Rules.` : 'لم يتم الحفظ في قاعدة البيانات: ' + lastError.message;
+    const signedIn = (() => { try { return !!(window.Auth && Auth.current()); } catch { return false; } })();   // نماذج الزوار تعرض رسالتها الخاصة فلا نكرر
+    if (isAdmin || signedIn) window.toast && toast(isAdmin ? tech : 'تعذّر الحفظ حالياً. أعد المحاولة بعد قليل، وإن تكرر الأمر فتواصل معنا عبر واتساب المنصة.', 'error');
     if (rootRef) listeners.forEach((l, key) => l.ref.once('value').then(snap => {
       if (l.isQ) { const q = queryData.get(key); if (q) { q.data = snap.val() || {}; mergeQueries(l.path); } }
       else if (l.path) state = setIn(state, l.path, snap.val()); else state = snap.val() || {};
