@@ -256,8 +256,10 @@ const Store = (() => {
     // التفاصيل التقنية (المسار والحساب وتعليمات نشر القواعد) للإدارة فقط؛ الزائر والمدرب يريان رسالة مفهومة
     const isAdmin = (() => { try { return window.Auth && Auth.current()?.kind === 'admin'; } catch { return false; } })();
     const tech = denied ? `رفضت قواعد Firebase الحفظ (PERMISSION_DENIED) في [${path || '؟'}] بحساب [${(window.firebase && firebase.auth && firebase.auth().currentUser && (firebase.auth().currentUser.email || firebase.auth().currentUser.uid)) || 'غير مسجّل'}]. تأكد من نشر أحدث ملف database.rules.json في Realtime Database ← Rules.` : 'لم يتم الحفظ في قاعدة البيانات: ' + lastError.message;
+    const dbg = /[?&#]debug=1\b/.test(location.href);   // أضف ‎?debug=1‎ للرابط لإظهار تفاصيل الرفض لغير الإدارة عند الفحص
+    const skewTxt = Math.abs(skew) > 20000 ? ` فرق ساعة جهازك عن الخادم: ${Math.round(skew / 1000)} ثانية.` : '';
     const signedIn = (() => { try { return !!(window.Auth && Auth.current()); } catch { return false; } })();   // نماذج الزوار تعرض رسالتها الخاصة فلا نكرر
-    if (isAdmin || signedIn) window.toast && toast(isAdmin ? tech : 'تعذّر الحفظ حالياً. أعد المحاولة بعد قليل، وإن تكرر الأمر فتواصل معنا عبر واتساب المنصة.', 'error');
+    if (isAdmin || signedIn || dbg) window.toast && toast(isAdmin || dbg ? tech + skewTxt : 'تعذّر الحفظ حالياً. أعد المحاولة بعد قليل، وإن تكرر الأمر فتواصل معنا عبر واتساب المنصة.', 'error');
     if (rootRef) listeners.forEach((l, key) => l.ref.once('value').then(snap => {
       if (l.isQ) { const q = queryData.get(key); if (q) { q.data = snap.val() || {}; mergeQueries(l.path); } }
       else if (l.path) state = setIn(state, l.path, snap.val()); else state = snap.val() || {};
