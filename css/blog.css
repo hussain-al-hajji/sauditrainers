@@ -1,5 +1,5 @@
 /* صفحات المدونة الثابتة blog/ (تُولَّد بـ tools/blog/build.js من js/blog-render.js) */
-:root { --g9: #003A21; --g8: #005430; --g6: #1D8E5B; --g1: #EEF3E5; --gold: #C9A24B; --ink: #1d2a22; --ink2: #44544a; --line: #dfe7d6; --bg: #fbfaf6; }
+:root { --g9: #003A21; --g8: #005430; --g6: #1D8E5B; --g1: #EEF3E5; --gold: #C9DAB4; --ink: #1d2a22; --ink2: #44544a; --line: #dfe7d6; --bg: #fbfaf6; }
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 400 18px/2 'Tajawal', 'IBM Plex Sans Arabic', Tahoma, sans-serif; -webkit-font-smoothing: antialiased; }
@@ -36,7 +36,7 @@ img { max-width: 100%; }
 .blg-body li { margin-bottom: 8px; }
 .blg-body li::marker { color: var(--g6); font-weight: 700; }
 .blg-body strong { color: var(--g9); }
-.blg-tip { margin: 22px 0; padding: 16px 20px; border-inline-start: 4px solid var(--gold); background: #fff8e6; border-radius: 12px; color: #5a4300; font-size: 17px; }
+.blg-tip { margin: 22px 0; padding: 16px 20px; border-inline-start: 4px solid var(--gold); background: #F2F7EE; border-radius: 12px; color: #0D2418; font-size: 17px; }
 .blg-tw { overflow-x: auto; margin: 0 0 22px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
 .blg-tw table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.8; min-width: 520px; }
 .blg-tw th { background: var(--g9); color: #fff; font-weight: 700; text-align: start; padding: 10px 14px; }
