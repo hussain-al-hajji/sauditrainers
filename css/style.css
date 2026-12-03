@@ -1550,3 +1550,17 @@ body.tl-walled { overflow: hidden; }
 .blg-audit { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .85rem; }
 .blg-audit li { display: flex; gap: 6px; align-items: center; } .blg-audit li.ok i { color: var(--g600, #2d7a4f); } .blg-audit li.no i { color: #c27c0e; }
 .blg-frame { width: 100%; height: 70vh; border: 1px solid var(--line, #e0e8d8); border-radius: 12px; background: #fbfaf6; }
+
+/* مؤشرات المدونة */
+.blg-m { margin: 12px 0; } .blg-m > summary { cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 10px; list-style: none; font-size: 1.02rem; }
+.blg-m > summary::-webkit-details-marker { display: none; } .blg-m > summary b::after { content: '\f078'; font: 900 .75rem 'Font Awesome 6 Free'; margin-inline-start: 8px; color: var(--muted); } .blg-m[open] > summary b::after { content: '\f077'; }
+.blg-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 6px 0 12px; } .blg-kpis .kpi { padding: 14px; border-radius: 16px; } .blg-kpis .kpi b { font-size: 1.5rem; } .blg-kpis .kpi i { width: 34px; height: 34px; margin-bottom: 6px; }
+.blg-mh { margin: 16px 0 8px; font-size: .95rem; }
+.blg-spark svg { width: 100%; height: 90px; display: block; } .blg-spark rect { fill: var(--g600, #2d7a4f); } .blg-spark rect:hover { fill: var(--g800, #005430); }
+.blg-spark-ax { display: flex; justify-content: space-between; color: var(--muted); font-size: .75rem; border-top: 1px solid var(--line); padding-top: 4px; }
+.blg-mt td { vertical-align: top; } .blg-kw summary { cursor: pointer; font-size: .85rem; } .blg-kw table { margin-top: 6px; font-size: .8rem; border-collapse: collapse; } .blg-kw td, .blg-kw th { padding: 3px 8px; border-bottom: 1px solid var(--line); text-align: start; }
+.blg-m2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.blg-bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: .85rem; } .blg-bars li { display: grid; grid-template-columns: 120px 1fr auto; align-items: center; gap: 8px; }
+.blg-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .blg-bars i { height: 10px; border-radius: 4px 0 0 4px; background: var(--g600, #2d7a4f); display: block; } .blg-bars b { font-weight: 600; color: var(--ink2); }
+.blg-mt { min-width: 900px; } .blg-mt .blg-kw table { min-width: 260px; }
+@media (max-width: 640px) { .blg-kpis { grid-template-columns: 1fr 1fr; } .blg-kpis .kpi b { font-size: 1.25rem; } .blg-m > summary { flex-wrap: wrap; } }

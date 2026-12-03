@@ -83,16 +83,78 @@ const Blog = (() => {
     m.$('#bpub') && (m.$('#bpub').onclick = () => { const x = read(); if (!valid(x)) return; m.close(); publish(x, done); });
   }
 
+  /* ---------- مؤشرات المدونة (قسم مطوي يُفتح بالضغط) ----------
+   * المصدر: analytics_ext/blog يكتبه سكربت الأتمتة كل ساعتين من Google Analytics (المشاهدات والزوار ووقت القراءة والمصادر)
+   * ومن Search Console (النقرات والظهور والترتيب والكلمات المفتاحية لكل مقال). */
+  const PER = [['7', '7 أيام'], ['28', '28 يوماً'], ['90', '90 يوماً'], ['all', 'منذ البداية']];
+  const nf = n => Math.round(Number(n) || 0).toLocaleString('en-US');
+  const dur = s => { s = Math.round(Number(s) || 0); return s < 60 ? `${s} ث` : `${Math.floor(s / 60)} د ${String(s % 60).padStart(2, '0')} ث`; };
+  const ago = ts => { const m = Math.round((Date.now() - ts) / 6e4); return m < 1 ? 'الآن' : m < 60 ? `قبل ${m} دقيقة` : m < 1440 ? `قبل ${Math.round(m / 60)} ساعة` : fmtDate(ts); };
+  const CH = { 'Organic Search': 'بحث Google المجاني', Direct: 'مباشر', 'Organic Social': 'شبكات التواصل', Referral: 'إحالة من مواقع', Email: 'البريد', 'Paid Search': 'بحث مدفوع', Unassigned: 'غير مصنّف', 'Organic Video': 'فيديو', 'Cross-network': 'شبكات متعددة' };
+  function barList(rows, label) {
+    const max = Math.max(1, ...rows.map(r => r[1]));
+    return rows.length ? `<ul class="blg-bars">${rows.map(([k, v]) => `<li title="${esc(label(k))}: ${nf(v)} مشاهدة"><span>${esc(label(k))}</span><i style="width:${Math.max(3, Math.round(v / max * 100))}%"></i><b class="num">${nf(v)}</b></li>`).join('')}</ul>` : '<p class="muted small">لا بيانات بعد.</p>';
+  }
+  function spark(daily) {
+    if (!daily || daily.length < 2) return '';
+    const max = Math.max(1, ...daily.map(d => d[1])), w = 100 / daily.length;
+    const day = k => `${k.slice(6, 8)}/${k.slice(4, 6)}`;
+    return `<div class="blg-spark" role="img" aria-label="المشاهدات اليومية لصفحات المدونة"><svg viewBox="0 0 100 40" preserveAspectRatio="none">${daily.map((d, i) => `<rect x="${((daily.length - 1 - i) * w + w * 0.12).toFixed(2)}" y="${(40 - Math.max(0.6, d[1] / max * 38)).toFixed(2)}" width="${(w * 0.76).toFixed(2)}" height="${Math.max(0.6, d[1] / max * 38).toFixed(2)}" rx="0.6"><title>${day(d[0])}: ${nf(d[1])} مشاهدة</title></rect>`).join('')}</svg><div class="blg-spark-ax"><small>${day(daily[0][0])}</small><small>أعلى يوم ${nf(max)}</small><small>${day(daily[daily.length - 1][0])}</small></div></div>`;
+  }
+  function metricsHtml(all, st) {
+    const B = Store.get('analytics_ext/blog'), P = (B && B.periods && B.periods[st.per]) || {}, ga = P.ga || null, gsc = P.gsc || null;
+    const title = sl => sl === '_index' ? 'صفحة المدونة الرئيسية' : ((all.find(a => a.slug === sl) || {}).title || sl);
+    const slugs = [...new Set([...Object.keys((ga && ga.pages) || {}), ...Object.keys((gsc && gsc.pages) || {})])];
+    const rows = slugs.map(sl => { const g = ((ga && ga.pages) || {})[sl] || {}, s = ((gsc && gsc.pages) || {})[sl] || []; return { sl, v: g.v || 0, u: g.u || 0, t: g.u ? g.t / g.u : 0, c: s[0] || 0, i: s[1] || 0, p: s[2] || 0, kw: ((gsc && gsc.pq) || {})[sl] || [] }; })
+      .sort((a, b) => b.v - a.v || b.c - a.c || b.i - a.i);
+    const head = `<summary><b><i class="fa-solid fa-chart-line"></i> مؤشرات المدونة</b><small class="muted">${B ? `آخر تحديث ${esc(ago(B.updatedAt))}` : 'لا بيانات بعد'}</small></summary>`;
+    if (!B) return `<details class="pbox blg-m" ${st.open ? 'open' : ''}>${head}<div class="banner info"><i class="fa-solid fa-circle-info"></i><span>تُجمع المؤشرات من Google Analytics وSearch Console عبر سكربت الأتمتة كل ساعتين. تأكد من نسخ <b>Analytics.gs</b> المحدّث إلى Apps Script ومن ضبط <b>GA_PROPERTY_ID</b> و<b>GSC_SITE</b>، ثم اضغط «تحديث الآن».</span></div><button class="btn sm" data-bm-refresh><i class="fa-solid fa-rotate"></i> تحديث الآن</button></details>`;
+    const ctr = gsc && gsc.impressions ? (gsc.clicks / gsc.impressions * 100).toFixed(1) + '%' : '—';
+    return `<details class="pbox blg-m" ${st.open ? 'open' : ''}>${head}
+      <div class="row between" style="gap:8px;flex-wrap:wrap;margin:10px 0"><div class="chips">${PER.map(([k, l]) => `<button type="button" class="chip ${st.per === k ? 'on' : ''}" data-bm-per="${k}">${l}</button>`).join('')}</div><button class="btn sm ghost" data-bm-refresh><i class="fa-solid fa-rotate"></i> تحديث الآن</button></div>
+      ${B.error ? `<div class="banner warn"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(B.error)}</span></div>` : ''}
+      <div class="kpis blg-kpis">
+        <div class="kpi"><i class="fa-solid fa-eye"></i><b class="num">${ga ? nf(ga.views) : '—'}</b><span>مشاهدات المقالات</span></div>
+        <div class="kpi"><i class="fa-solid fa-user"></i><b class="num">${ga ? nf(ga.users) : '—'}</b><span>زوار المدونة</span></div>
+        <div class="kpi"><i class="fa-brands fa-google"></i><b class="num">${gsc ? nf(gsc.clicks) : '—'}</b><span>نقرات من نتائج Google</span></div>
+        <div class="kpi"><i class="fa-solid fa-magnifying-glass"></i><b class="num">${gsc ? nf(gsc.impressions) : '—'}</b><span>مرات الظهور في البحث</span></div>
+        <div class="kpi"><i class="fa-solid fa-arrow-pointer"></i><b class="num">${ctr}</b><span>نسبة النقر إلى الظهور</span></div>
+        <div class="kpi"><i class="fa-solid fa-ranking-star"></i><b class="num">${gsc && gsc.position ? gsc.position : '—'}</b><span>متوسط الترتيب في Google</span></div>
+      </div>
+      ${ga && ga.daily && ga.daily.length > 1 ? `<h4 class="blg-mh">المشاهدات اليومية</h4>${spark(ga.daily)}` : ''}
+      <h4 class="blg-mh">أداء كل مقال</h4>
+      ${rows.length ? `<div class="tbl-wrap"><table class="tbl blg-mt"><thead><tr><th>المقال</th><th>مشاهدات</th><th>زوار</th><th>متوسط القراءة</th><th>نقرات Google</th><th>ظهور</th><th>الترتيب</th><th>الكلمات المفتاحية التي جلبته</th></tr></thead><tbody>
+        ${rows.map(r => `<tr><td><b>${esc(title(r.sl))}</b></td><td><span class="num">${nf(r.v)}</span></td><td><span class="num">${nf(r.u)}</span></td><td><span class="num">${r.t ? dur(r.t) : '—'}</span></td><td><span class="num">${nf(r.c)}</span></td><td><span class="num">${nf(r.i)}</span></td><td><span class="num">${r.p || '—'}</span></td>
+          <td>${r.kw.length ? `<details class="blg-kw"><summary>${esc(r.kw.slice(0, 2).map(k => k[0]).join('، '))}${r.kw.length > 2 ? ` <small class="muted">+${r.kw.length - 2}</small>` : ''}</summary><table><thead><tr><th>الكلمة</th><th>نقرات</th><th>ظهور</th><th>الترتيب</th></tr></thead><tbody>${r.kw.map(k => `<tr><td>${esc(k[0])}</td><td><span class="num">${nf(k[1])}</span></td><td><span class="num">${nf(k[2])}</span></td><td><span class="num">${k[3]}</span></td></tr>`).join('')}</tbody></table></details>` : '<small class="muted">—</small>'}</td></tr>`).join('')}
+      </tbody></table></div>` : '<p class="muted small">لم تُسجَّل زيارات لصفحات المدونة في هذه الفترة.</p>'}
+      <div class="blg-m2">
+        <div><h4 class="blg-mh">أكثر الكلمات المفتاحية جلباً للزيارات</h4>
+          ${gsc && gsc.queries && gsc.queries.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الكلمة المفتاحية</th><th>نقرات</th><th>ظهور</th><th>الترتيب</th></tr></thead><tbody>${gsc.queries.slice(0, 25).map(q => `<tr><td>${esc(q[0])}</td><td><span class="num">${nf(q[1])}</span></td><td><span class="num">${nf(q[2])}</span></td><td><span class="num">${q[3]}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="muted small">لا كلمات مسجّلة بعد. يظهر ما يجلبه Google عادةً بعد أيام من فهرسة المقالات، وبتأخر يومين في Search Console.</p>'}</div>
+        <div><h4 class="blg-mh">مصادر الزيارات</h4>${barList((ga && ga.channels) || [], k => CH[k] || k)}
+          <h4 class="blg-mh">المواقع المُحيلة</h4>${barList((ga && ga.sources) || [], k => k === '(direct)' ? 'مباشر' : k)}</div>
+      </div>
+      <p class="small muted" style="margin:10px 0 0">المشاهدات والزوار من Google Analytics، والنقرات والظهور والكلمات من Search Console (يتأخر يومين). يُحدَّث كل ساعتين.</p>
+    </details>`;
+  }
+  function wireMetrics(main, st, redraw) {
+    const d = $('.blg-m', main); if (!d) return;
+    d.addEventListener('toggle', () => { st.open = d.open; });
+    $$('[data-bm-per]', main).forEach(b => b.onclick = () => { st.per = b.dataset.bmPer; st.open = true; redraw(); });
+    $$('[data-bm-refresh]', main).forEach(b => b.onclick = async () => { b.disabled = true; await Automation.notify('analytics', 'now'); toast('طُلب تحديث المؤشرات، تظهر خلال دقيقة تقريباً'); setTimeout(() => { b.disabled = false; }, 60000); });
+  }
+
   async function admin(main) {
     main.innerHTML = '<div class="dash-h"><h2>المدونة</h2></div><p class="muted"><i class="fa-solid fa-spinner fa-spin"></i> جارٍ تحميل المقالات…</p>';
     const seed = await loadSeed();
     let cat = '';
+    const mst = { open: false, per: '28' };
     const draw = () => {
       const all = list(seed), shown = all.filter(a => !cat || a.cat === cat), pub = all.filter(a => a.status === 'published').length;
       const navHas = arr(Store.get('content/nav/list')).some(x => x && x.href === '#/blog');
       main.innerHTML = `<div class="dash-h"><h2>المدونة</h2><div class="row" style="gap:8px">${pub ? `<a class="btn sm ghost" href="${esc(siteBase())}blog/" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> صفحة المدونة</a>` : ''}<button class="btn sm" id="bnew"><i class="fa-solid fa-plus"></i> مقال جديد</button></div></div>
         <div class="banner info"><i class="fa-solid fa-circle-info"></i><span>مقالات مكتوبة للتسويق بالمحتوى ومهيأة لمحركات البحث. راجع المقال ثم اضغط <b>اعتماد ونشر</b>: تُبنى له صفحة ثابتة على <span dir="ltr">/blog/</span> بعنوانه ووصفه وبياناته المنظمة، وتُضاف لخريطة الموقع. المنشور: <b class="num">${pub}</b> من <b class="num">${all.length}</b>.</span></div>
         ${pub && !navHas ? '<div class="banner warn" style="margin-top:8px"><i class="fa-solid fa-link"></i><span>رابط «المدونة» غير موجود في القائمة العلوية للموقع. <button class="btn sm" id="bnav">إضافته الآن</button></span></div>' : ''}
+        ${metricsHtml(all, mst)}
         <div class="chips" style="margin:12px 0">${[['', 'الكل'], ...Object.entries(BlogRender.CATS)].map(([k, l]) => `<button class="chip ${cat === k ? 'on' : ''}" data-bc="${k}">${esc(l)} <span class="num">${k ? all.filter(a => a.cat === k).length : all.length}</span></button>`).join('')}</div>
         <div class="blg-list">${shown.map(a => `<div class="pbox blg-item">
           <div class="row between" style="gap:8px;align-items:flex-start"><div>
@@ -107,6 +169,7 @@ const Blog = (() => {
             <button class="btn sm" data-be="${esc(a.id)}"><i class="fa-solid fa-pen"></i> تحرير</button>
           </div></div>`).join('') || '<p class="muted">لا مقالات في هذا القسم.</p>'}</div>`;
       const by = id => list(seed).find(a => a.id === id);
+      wireMetrics(main, mst, draw);
       $$('[data-bc]', main).forEach(b => b.onclick = () => { cat = b.dataset.bc; draw(); });
       $$('[data-bp]', main).forEach(b => b.onclick = () => publish(by(b.dataset.bp), draw));
       $$('[data-bu]', main).forEach(b => b.onclick = () => unpublish(by(b.dataset.bu), draw));
