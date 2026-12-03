@@ -1,6 +1,6 @@
 /* فترة التجربة المجانية: شهر يتفعل تلقائياً عند القبول المبدئي (trainers/<id>.plan = 'trial' مع trialStart/trialEnd)،
  * ثم يتحول الحساب إلى الاشتراك الكامل (plan = 'full' أو غياب الحقل) عند تأكيد السداد من الإدارة.
- * خلال التجربة تُقفل ست ميزات: النشر في السوشيال · ملف PDF · الظهور في المثبّتة · مكتبة المدرب · وظائف التدريب · كتابة الأخبار.
+ * خلال التجربة تُقفل خمس ميزات: النشر في السوشيال · ملف PDF · الظهور في المثبّتة · وظائف التدريب · كتابة الأخبار.
  * تظهر المقفلة باهتة في الحساب، وعند الضغط عليها يظهر وصف الميزة وأنها حصرية عند تأكيد الاشتراك الكامل. */
 const Trial = (() => {
   const DAYS = 30, DAY = 864e5;
@@ -9,7 +9,6 @@ const Trial = (() => {
     share: { pitch: 'share', ic: 'fa-share-nodes', name: 'نشر البطاقة والأخبار في السوشيال ميديا' },
     pdf: { pitch: 'pdf', ic: 'fa-file-pdf', name: 'تحميل الملف التعريفي PDF' },
     pin: { pitch: 'pin', ic: 'fa-thumbtack', name: 'الظهور في المثبّتة' },
-    lib: { pitch: 'library', ic: 'fa-book-open', name: 'مكتبة المدرب', tab: true },
     opps: { pitch: 'jobs', ic: 'fa-briefcase', name: 'وظائف التدريب', tab: true },
     news: { pitch: 'news', ic: 'fa-newspaper', name: 'كتابة ونشر الأخبار والإنجازات', tab: true }
   };
@@ -34,7 +33,7 @@ const Trial = (() => {
       <div class="tl-note"><i class="fa-solid fa-circle-info"></i><div><b>متاحة عند تأكيد الاشتراك الكامل</b><br>${esc(rule())}. ${plan(t) === 'trial' ? `أنت الآن في فترة التجربة المجانية (متبقٍ ${daysLeft(t)} ${unit(daysLeft(t))}) وتتاح لك بقية مزايا المنصة.` : 'انتهت فترة تجربتك المجانية.'}</div></div>
       <div class="row" style="gap:8px;justify-content:center;flex-wrap:wrap">${contactBtn(t)}</div></div>`;
   };
-  // صفحة التبويب المقفل (وظائف التدريب · مكتبة المدرب · الأخبار)
+  // صفحة التبويب المقفل (وظائف التدريب · الأخبار)
   function page(main, t, k) { main.innerHTML = `<div class="dash-h"><h2>${esc(LOCKED[k].name)}</h2></div>${body(t, k)}`; }
   // نافذة الميزة المقفلة غير التبويبية (النشر في السوشيال · PDF · المثبّتة)
   function open(t, k) { const m = modal(`<h3><i class="fa-solid ${LOCKED[k].ic}"></i> ${esc(LOCKED[k].name)}</h3>${body(t, k)}`); return m; }

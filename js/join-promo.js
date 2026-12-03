@@ -32,7 +32,7 @@ const PromoSlides = (() => {
       <div class="pmx-v pmx-fan"><div class="fc c2">${sampleCard(1)}</div><div class="fc c3">${sampleCard(2)}</div><div class="fc c1">${sampleCard(0)}</div></div>` },
     { id: 'value', name: 'ماذا تحصل عليه؟', theme: 'light', kick: 'قيمة الاشتراك', html: c => `
       <div class="pmx-t"><h3>اشتراك يتجدد مجاناً<span class="acc">وعوائد تتجدد</span></h3><p class="sub"><b class="num">${esc(c.join.fee)}</b> ريال ${esc(c.join.period)}، ${esc(Pitch.perDay(c.join.fee))}. ولا عمولة على عقودك.</p>${cta()}</div>
-      <div class="pmx-v pmx-tiles">${['opps', 'jobs', 'profile', 'pdf', 'library', 'exclusive'].map(ti).join('')}</div>` },
+      <div class="pmx-v pmx-tiles">${['opps', 'jobs', 'profile', 'pdf', 'exclusive'].map(ti).join('')}</div>` },
     { id: 'perks', name: 'مزايا الاشتراك', theme: 'dark', kick: 'للمدربين السعوديين', html: () => `
       <div class="pmx-t"><h3>اشتراك واحد<span class="acc">بأربع عوائد</span></h3><p class="sub">ما تحتاجه لتُرى وتُطلب، دون أن تتفرغ للتسويق.</p>${cta()}</div>
       <div class="pmx-v pmx-bens">${['opps', 'jobs', 'profile', 'exclusive'].map(bi).join('')}</div>` },
@@ -50,9 +50,6 @@ const PromoSlides = (() => {
     { id: 'zero', name: 'بدون عمولة', theme: 'dark', kick: 'للمدربين السعوديين', html: () => `
       <div class="pmx-t"><h3>كل ما تحصل عليه<span class="acc">يبقى لك</span></h3><p class="sub">لا عمولة على عقودك، والاشتراك يتجدد مجاناً بشكل تلقائي مدى الحياة بعد السنة الأولى.</p>${cta()}</div>
       <div class="pmx-v pmx-zero"><span class="rg r1"></span><span class="rg r2"></span><b class="num">0%</b></div>` },
-    { id: 'library', name: 'مكتبة المدرب', theme: 'light', kick: 'مكتبة المدرب', html: () => `
-      <div class="pmx-t"><h3>مكتبة عملية<span class="acc">لكل مراحل برنامجك</span></h3><p class="sub">${esc((pit('library') || {}).d || '')} ${tg(pit('library'))}</p>${cta()}</div>
-      <div class="pmx-v pmx-tiles">${tile('fa-clipboard-list', 'قبل البرنامج', 'عروض أسعار وعقود وتحديد الاحتياج')}${tile('fa-chalkboard-user', 'أثناء البرنامج', 'أنشطة وأسئلة وإدارة القاعة')}${tile('fa-flag-checkered', 'بعد البرنامج', 'تقييم وتقرير ومتابعة')}${tile('fa-file-word', 'قوالب Word جاهزة', 'تنزّلها وتعدّلها بنفسك')}</div>` },
     { id: 'panel', name: 'لوحة التحكم الخاصة', theme: 'dark', kick: 'لوحتك الخاصة', html: () => `
       <div class="pmx-t"><h3>لكل مدرب<span class="acc">لوحة تحكم خاصة</span></h3><p class="sub">ادخل برمز الدخول الخاص بك وأدر حضورك بنفسك: تعديل فوري يظهر للزوار، وطلبات تصلك مباشرة بالبريد وفي لوحتك.</p></div>
       <div class="pmx-v">${win('SaudiTrainers.sa/#/me', `<div class="pmx-dash"><aside><b><i class="fa-solid fa-user"></i> لوحتي</b><span class="on"><i class="fa-solid fa-id-card"></i> بطاقتي</span><span><i class="fa-solid fa-pen-to-square"></i> تعديل البيانات</span><span><i class="fa-solid fa-inbox"></i> طلبات موجهة لك <em>3</em></span><span><i class="fa-solid fa-arrow-up-right-from-square"></i> صفحتي العامة</span></aside>

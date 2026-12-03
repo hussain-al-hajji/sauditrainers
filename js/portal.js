@@ -12,15 +12,15 @@ Pages.me = {
     const bcNew = Broadcast.unread(t.id).length;
     const tabs = [['guide', 'fa-compass', 'دليل المدرب'], ['home', 'fa-id-card', 'بطاقتي'], ['edit', 'fa-pen-to-square', 'تعديل البيانات'], ['leads', 'fa-inbox', 'طلبات موجهة لك', fresh], ['bc', 'fa-bullhorn', 'طلبات عامة', bcNew + Opps.unreadAds(t.id).length]];
     const annNew = News.unread(t.id).length;
-    try { Push.setBadge(fresh + bcNew + Broadcast.noticesNew(t.id) + annNew + Opps.unread(t.id).length + Library.unread(t.id) + Reviews.unread(t.id)); } catch { /* ignore */ }
+    try { Push.setBadge(fresh + bcNew + Broadcast.noticesNew(t.id) + annNew + Opps.unread(t.id).length + Reviews.unread(t.id)); } catch { /* ignore */ }
     const lk = Trial.locked(t);   // فترة التجربة: التبويبات الثلاثة تظهر باهتة مع قفل
     tabs.push(['opps', 'fa-briefcase', 'وظائف التدريب', lk ? 0 : Opps.unreadJobs(t.id).length, lk]);
     if (featureOn('news')) tabs.push(['news', 'fa-newspaper', 'أخباري', 0, lk]);
     tabs.push(['vid', 'fa-circle-play', 'نماذج الفيديو']);
-    tabs.push(['lib', 'fa-book-open', 'مكتبة المدرب', lk ? 0 : Library.unread(t.id), lk]);
+    tabs.push(['blog', 'fa-feather-pointed', 'المدونة']);   // يفتح صفحة المدونة العامة /blog/ (حلّت محل «مكتبة المدرب»)
     tabs.push(['rv', 'fa-star', 'مراجعات وتوصيات', Reviews.unread(t.id)]);
     if (featureOn('announcements')) tabs.push(['ann', 'fa-bell-concierge', 'إعلانات', annNew]);
-    if (!tabs.some(x => x[0] === this.tab)) this.tab = 'guide';
+    if (this.tab === 'blog' || !tabs.some(x => x[0] === this.tab)) this.tab = 'guide';
     return `<div class="wrap dash">
       <aside class="side">
         <div class="who">${Card.avatar(t, 'av')}<div class="grow"><b>${esc(t.name)}</b><small class="num">${esc(t.code)}</small></div><button type="button" class="bell" id="bell" title="الإشعارات" aria-label="الإشعارات"><i class="fa-solid fa-bell"></i>${fresh + bcNew + Broadcast.noticesNew(t.id) ? `<span class="bdg num">${fresh + bcNew + Broadcast.noticesNew(t.id)}</span>` : ''}</button></div>
@@ -35,7 +35,7 @@ Pages.me = {
   },
   mount(root) {
     const s = Auth.current();
-    $$('[data-tab]', root).forEach(b => b.onclick = () => { this.tab = b.dataset.tab; App.render(); });
+    $$('[data-tab]', root).forEach(b => b.onclick = () => { if (b.dataset.tab === 'blog') { window.open(new URL('blog/', location.href.split('#')[0]).href, '_blank', 'noopener'); return; } this.tab = b.dataset.tab; App.render(); });
     $$('[data-go]', root).forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
     $('[data-out]', root) && ($('[data-out]', root).onclick = () => Auth.logout());
     $('[data-push]', root) && ($('[data-push]', root).onclick = async () => {
@@ -52,7 +52,7 @@ Pages.me = {
     const go = k => { this.tab = k; App.render(); };
     $('#bell', root) && ($('#bell', root).onclick = () => Broadcast.notifications(t, go));
     if (Trial.locked(t) && Trial.isTab(this.tab)) Trial.page(main, t, this.tab);
-    else ({ guide: Guide.portal, home: portalHome, edit: portalEdit, leads: portalLeads, bc: Broadcast.tab, news: News.tab, rv: Reviews.tab, lib: Library.tab, vid: Videos.tab, ann: News.annTab, opps: Opps.tab })[this.tab](main, t);
+    else ({ guide: Guide.portal, home: portalHome, edit: portalEdit, leads: portalLeads, bc: Broadcast.tab, news: News.tab, rv: Reviews.tab, vid: Videos.tab, ann: News.annTab, opps: Opps.tab })[this.tab](main, t);
     if (this.tab === 'home') completeness(main, t, go);
     if (this.tab !== 'ann') News.annPopup(t, go);
     if (this.tab !== 'bc') Broadcast.popup(t, go);
