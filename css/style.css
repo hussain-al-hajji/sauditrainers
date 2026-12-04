@@ -1564,3 +1564,5 @@ body.tl-walled { overflow: hidden; }
 .blg-bars span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .blg-bars i { height: 10px; border-radius: 4px 0 0 4px; background: var(--g600, #2d7a4f); display: block; } .blg-bars b { font-weight: 600; color: var(--ink2); }
 .blg-mt { min-width: 900px; } .blg-mt .blg-kw table { min-width: 260px; }
 @media (max-width: 640px) { .blg-kpis { grid-template-columns: 1fr 1fr; } .blg-kpis .kpi b { font-size: 1.25rem; } .blg-m > summary { flex-wrap: wrap; } }
+
+.blg-err span { overflow-wrap: anywhere; min-width: 0; } .blg-err details { margin-top: 6px; } .blg-err details span { display: block; font-size: .78rem; opacity: .8; }

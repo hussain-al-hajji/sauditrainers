@@ -101,6 +101,16 @@ const Blog = (() => {
     const day = k => `${k.slice(6, 8)}/${k.slice(4, 6)}`;
     return `<div class="blg-spark" role="img" aria-label="المشاهدات اليومية لصفحات المدونة"><svg viewBox="0 0 100 40" preserveAspectRatio="none">${daily.map((d, i) => `<rect x="${((daily.length - 1 - i) * w + w * 0.12).toFixed(2)}" y="${(40 - Math.max(0.6, d[1] / max * 38)).toFixed(2)}" width="${(w * 0.76).toFixed(2)}" height="${Math.max(0.6, d[1] / max * 38).toFixed(2)}" rx="0.6"><title>${day(d[0])}: ${nf(d[1])} مشاهدة</title></rect>`).join('')}</svg><div class="blg-spark-ax"><small>${day(daily[0][0])}</small><small>أعلى يوم ${nf(max)}</small><small>${day(daily[daily.length - 1][0])}</small></div></div>`;
   }
+  // رسائل Google التقنية تُترجم إلى سبب وحل مفهوم، ويبقى النص الأصلي مختصراً للرجوع إليه
+  function errHelp(raw) {
+    const parts = [...new Set(String(raw).split(/\s*[·|]\s*/).filter(Boolean))], out = [];
+    parts.forEach(m => {
+      if (/GSC/.test(m) && /403|permission/i.test(m)) out.push('<b>Search Console:</b> حساب Google الذي يشغّل سكربت الأتمتة لا يملك صلاحية على خاصية الموقع، لذلك لا تظهر النقرات والظهور والكلمات المفتاحية. الحل: من Search Console ← الإعدادات ← المستخدمون والأذونات، أضف بريد هذا الحساب بصلاحية «كاملة»، أو تأكد أن قيمة <span dir="ltr">GSC_SITE</span> تطابق اسم الخاصية تماماً.');
+      else if (/GA/.test(m) && /403|permission/i.test(m)) out.push('<b>Google Analytics:</b> حساب السكربت لا يملك صلاحية القراءة على خاصية Analytics. أضفه من إدارة الخاصية ← إدارة الوصول بدور «مشاهد» على الأقل.');
+      else out.push(`<span dir="ltr">${esc(m.slice(0, 220))}</span>`);
+    });
+    return out.join('<br>') + `<details class="small"><summary>التفاصيل التقنية</summary><span dir="ltr">${esc(parts.join(' · ').slice(0, 600))}</span></details>`;
+  }
   function metricsHtml(all, st) {
     const B = Store.get('analytics_ext/blog'), P = (B && B.periods && B.periods[st.per]) || {}, ga = P.ga || null, gsc = P.gsc || null;
     const title = sl => sl === '_index' ? 'صفحة المدونة الرئيسية' : ((all.find(a => a.slug === sl) || {}).title || sl);
@@ -112,7 +122,7 @@ const Blog = (() => {
     const ctr = gsc && gsc.impressions ? (gsc.clicks / gsc.impressions * 100).toFixed(1) + '%' : '—';
     return `<details class="pbox blg-m" ${st.open ? 'open' : ''}>${head}
       <div class="row between" style="gap:8px;flex-wrap:wrap;margin:10px 0"><div class="chips">${PER.map(([k, l]) => `<button type="button" class="chip ${st.per === k ? 'on' : ''}" data-bm-per="${k}">${l}</button>`).join('')}</div><button class="btn sm ghost" data-bm-refresh><i class="fa-solid fa-rotate"></i> تحديث الآن</button></div>
-      ${B.error ? `<div class="banner warn"><i class="fa-solid fa-triangle-exclamation"></i><span>${esc(B.error)}</span></div>` : ''}
+      ${B.error ? `<div class="banner warn blg-err"><i class="fa-solid fa-triangle-exclamation"></i><span>${errHelp(B.error)}</span></div>` : ''}
       <div class="kpis blg-kpis">
         <div class="kpi"><i class="fa-solid fa-eye"></i><b class="num">${ga ? nf(ga.views) : '—'}</b><span>مشاهدات المقالات</span></div>
         <div class="kpi"><i class="fa-solid fa-user"></i><b class="num">${ga ? nf(ga.users) : '—'}</b><span>زوار المدونة</span></div>
