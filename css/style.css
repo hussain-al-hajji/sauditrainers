@@ -1566,3 +1566,9 @@ body.tl-walled { overflow: hidden; }
 @media (max-width: 640px) { .blg-kpis { grid-template-columns: 1fr 1fr; } .blg-kpis .kpi b { font-size: 1.25rem; } .blg-m > summary { flex-wrap: wrap; } }
 
 .blg-err span { overflow-wrap: anywhere; min-width: 0; } .blg-err details { margin-top: 6px; } .blg-err details span { display: block; font-size: .78rem; opacity: .8; }
+/* خانة البحث الفوري في «طلبات عامة» و«وظائف التدريب» بلوحة المدرب */
+.dsrch { position: relative; display: block; margin: 0 0 6px; }
+.dsrch i { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); color: var(--g600); pointer-events: none; }
+.dsrch input[type=search] { width: 100%; padding-inline-start: 42px; border-radius: 999px; }
+.dsrch-n { min-height: 1.5em; margin: 0 0 10px; }
+.dsrch-n:empty { min-height: 0; margin: 0 0 8px; }

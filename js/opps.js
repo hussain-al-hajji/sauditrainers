@@ -29,15 +29,30 @@ const Opps = (() => {
 
   // تجميع شهري: الشهر الحالي مفتوح والأشهر السابقة أرشيف قابل للفتح (لا شيء يُحذف من حساب المدرب)
   const monthKey = ts => ymKey(ts);
-  function byMonth(items, render, label = 'أرشيف') {
+  function byMonth(items, render, label = 'أرشيف', { openAll = false } = {}) {
     const groups = new Map(); items.forEach(x => { const k = monthKey(x.ts); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); });
     const keys = [...groups.keys()].sort().reverse(), cur = monthKey(Date.now());
     return keys.map((k, i) => {
-      const list = groups.get(k), open = k === cur || (i === 0 && !keys.includes(cur));
+      const list = groups.get(k), open = openAll || k === cur || (i === 0 && !keys.includes(cur));   // أثناء البحث تُفتح كل الأشهر لتظهر النتائج كلها
       return open ? `<h3 class="mo-h"><i class="fa-regular fa-calendar"></i> ${esc(ymName(k))} <small class="num">(${list.length})</small></h3>${list.map(render).join('')}`
         : `<details class="mo-arch"><summary><i class="fa-solid fa-box-archive"></i> ${esc(label)} ${esc(ymName(k))} <small class="num">(${list.length})</small></summary>${list.map(render).join('')}</details>`;
     }).join('');
   }
+
+  /* ---------- خانة البحث الفوري في «طلبات عامة» و«وظائف التدريب» ---------- */
+  const SQ = { bc: '', jobs: '' };   // نص البحث يبقى أثناء التنقل بين التبويبات في الجلسة
+  const adHay = o => [o.title, o.org, o.desc, o.site, host(o.url), o.lt, o.ld, o.note, (KIND[o.kind] || KIND.post)[0], o.spec && specName(o.spec), o.region && regionName(o.region)].join(' ');
+  const jobHay = j => [j.title, j.org, j.loc, j.site, j.sched, j.desc, j.posted, host(j.url)].join(' ');
+  const searchBox = (id, val, ph) => `<label class="dsrch"><i class="fa-solid fa-magnifying-glass"></i><input type="search" id="${id}" value="${esc(val)}" placeholder="${esc(ph)}" autocomplete="off" enterkeyhint="search" aria-label="بحث"></label><div class="dsrch-n small muted" id="${id}-n" aria-live="polite"></div>`;
+  // يربط الخانة بإعادة رسم النتائج فقط (دون إعادة رسم الصفحة، فيبقى المؤشر في الخانة)
+  function wireSearch(main, id, onq) {
+    const inp = $(`#${id}`, main); if (!inp) return;
+    const run = debounce(() => onq(inp.value), 120);
+    inp.addEventListener('input', run);
+    inp.addEventListener('keydown', e => { if (e.key === 'Escape' && inp.value) { inp.value = ''; onq(''); } });
+  }
+  const countLine = (n, q) => (q.trim() ? (n ? `<i class="fa-solid fa-filter"></i> <b class="num">${n}</b> ${n === 1 ? 'نتيجة مطابقة' : 'نتائج مطابقة'} لـ«${esc(q.trim())}»` : '') : '');
+  const noHits = q => `<div class="empty"><i class="fa-solid fa-magnifying-glass"></i><h3>لا نتائج لـ«${esc(q.trim())}»</h3><p>جرّب كلمة أخرى أو أقصر، بالعربية أو الإنجليزية.</p></div>`;
 
   function card(o, fresh, tag = '') {
     const k = KIND[o.kind] || KIND.post, u = safeUrl(o.url), closed = !isOpen(o);
@@ -54,10 +69,18 @@ const Opps = (() => {
   function tab(main, t) {
     const sj = Math.max(lsGet(kJobs(t.id)), joined(t.id)), jl = liveJobs(), ja = jobsAll();
     main.innerHTML = `<div class="dash-h"><h2>وظائف التدريب</h2><span class="muted small">وظائف مدربين في السعودية تُجلب تلقائياً من عدة مصادر عبر الإنترنت</span></div>
+      ${ja.length ? searchBox('jq', SQ.jobs, 'ابحث في الوظائف: المسمى، الجهة، المدينة، الوصف… بالعربية أو الإنجليزية') : ''}
       <div class="banner warn" style="margin-bottom:10px"><i class="fa-solid fa-hourglass-half"></i><span><b>تنبيه:</b> الوظائف لا تُحذف: يبقى الشهر الحالي ظاهراً، وما قبله يُحفظ في «أرشيف وظائف» لكل شهر في هذه الصفحة. وقد تكون الوظائف القديمة انتهى التقديم عليها، فبادر بالتقديم مبكراً.</span></div>
       <div class="banner info" style="margin-bottom:12px"><i class="fa-solid fa-circle-info"></i><span>هذه الوظائف منقولة من مصادر عامة في الإنترنت دون مراجعة فردية. نحاول التحقق من المصدر، ونهيب بالمدربين التحقق دائماً قبل أي تعامل عبر الإنترنت.</span></div>
       ${ja.length ? `<div class="bl-bar" style="margin-bottom:10px"><label>تصدير الوظائف<select id="jb-m"><option value="">كل الأشهر</option>${[...new Set(ja.map(j => monthKey(j.ts)))].sort().reverse().map(m => `<option value="${m}">${esc(ymName(m))}</option>`).join('')}</select></label><button class="btn sm" id="jb-csv"><i class="fa-solid fa-file-csv"></i> تنزيل CSV</button></div>` : ''}
-      ${ja.length ? byMonth(ja, j => jobCard(j, (j.ts || 0) > sj), 'أرشيف وظائف') : '<div class="empty"><i class="fa-solid fa-briefcase"></i><h3>لا توجد وظائف حالياً</h3><p>تُضاف الوظائف الجديدة تلقائياً وتصلك بشارة.</p></div>'}`;
+      <div id="jq-res">${ja.length ? '' : '<div class="empty"><i class="fa-solid fa-briefcase"></i><h3>لا توجد وظائف حالياً</h3><p>تُضاف الوظائف الجديدة تلقائياً وتصلك بشارة.</p></div>'}</div>`;
+    const drawJobs = () => {
+      if (!ja.length) return;
+      const m = textMatcher(SQ.jobs), L = m ? ja.filter(j => m(jobHay(j))) : ja;
+      $('#jq-res', main).innerHTML = L.length ? byMonth(L, j => jobCard(j, (j.ts || 0) > sj), 'أرشيف وظائف', { openAll: !!m }) : noHits(SQ.jobs);
+      $('#jq-n', main).innerHTML = countLine(L.length, SQ.jobs);
+    };
+    drawJobs(); wireSearch(main, 'jq', q => { SQ.jobs = q; drawJobs(); });
     $('#jb-csv', main) && ($('#jb-csv', main).onclick = () => { const m = $('#jb-m', main).value, L = m ? ja.filter(j => monthKey(j.ts) === m) : ja; saveCsv(`وظائف-التدريب-${m || 'كل-الأشهر'}.csv`, jobRows(L)); });
     lsSet(kJobs(t.id), Math.max(0, ...jl.map(o => o.ts || 0)));
     const pb = $('[data-tab="opps"] .badge'); pb && pb.remove();
@@ -239,5 +262,5 @@ const Opps = (() => {
     $$('[data-jx]', main).forEach(b => b.onclick = () => saveCsv(`وظائف-التدريب-${b.dataset.jx}.csv`, jobRows(jl.filter(j => ymKey(j.ts) === b.dataset.jx))));
   }
 
-  return { approved, inbox, unread, tab, admin, adminOpps, statsHtml, exportAll, exportMonths, ymName, card, unreadAds, unreadJobs, markAdsSeen, byMonth, jobsAll, joined };
+  return { approved, inbox, unread, tab, admin, adminOpps, statsHtml, exportAll, exportMonths, ymName, card, unreadAds, unreadJobs, markAdsSeen, byMonth, jobsAll, joined, SQ, adHay, searchBox, wireSearch, countLine, noHits };
 })();

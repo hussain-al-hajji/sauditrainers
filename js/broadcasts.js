@@ -38,11 +38,21 @@ const Broadcast = (() => {
   function tab(main, t) {
     const adIds = new Set(Opps.unreadAds(t.id).map(o => o.id)), bcSeen = seenTs(t.id), fresh = unread(t.id).length + adIds.size;
     const items = [...all().map(b => ({ k: 'req', ts: b.ts || 0, b })), ...Opps.approved().map(o => ({ k: 'net', ts: o.ts || 0, o }))].filter(x => V.f === 'all' || x.k === V.f).sort((a, b) => b.ts - a.ts);
+    const bcHay = b => [b.org, b.topic, b.msg, b.note, b.when, b.size, b.spec && specName(b.spec), b.region && regionName(b.region), b.lang && trainLang(b.lang), 'طلب عبر الموقع'].join(' ');
+    const row = x => (x.k === 'req' ? card(x.b, t).replace('class="lead bc"', `class="lead bc ${(x.b.ts || 0) > bcSeen ? 'new' : ''}"`) : Opps.card(x.o, adIds.has(x.o.id), '<span class="pill info"><i class="fa-solid fa-globe"></i> من محتوى الإنترنت</span> '));
     const nReq = all().length, nNet = Opps.approved().length;
     const chip = (k, l, n) => `<button type="button" class="chip ${V.f === k ? 'on' : ''}" data-f="${k}">${l} <small class="num">(${n})</small></button>`;
     main.innerHTML = `<div class="dash-h"><h2>طلبات عامة</h2><span class="muted small">طلبات جهات أعادت الإدارة توجيهها لكل المدربين، وإعلانات تنشرها الإدارة من محتوى الإنترنت${fresh ? ` · ${fresh} جديد` : ''}</span></div>
       <div class="chips" style="margin-bottom:12px">${chip('all', 'الكل', nReq + nNet)}${chip('req', '<i class="fa-solid fa-bullhorn"></i> طلبات عبر الموقع', nReq)}${chip('net', '<i class="fa-solid fa-globe"></i> من محتوى الإنترنت', nNet)}</div>
-      ${items.length ? Opps.byMonth(items, x => (x.k === 'req' ? card(x.b, t).replace('class="lead bc"', `class="lead bc ${(x.b.ts || 0) > bcSeen ? 'new' : ''}"`) : Opps.card(x.o, adIds.has(x.o.id), '<span class="pill info"><i class="fa-solid fa-globe"></i> من محتوى الإنترنت</span> ')), 'أرشيف طلبات') : '<div class="empty"><i class="fa-solid fa-bullhorn"></i><h3>لا توجد إعلانات بعد</h3><p>تظهر هنا طلبات الجهات التي تعيد الإدارة توجيهها، والإعلانات التي تنشرها من الإنترنت، وتبقى محفوظة.</p></div>'}`;
+      ${nReq + nNet ? Opps.searchBox('bq', Opps.SQ.bc, 'ابحث في الفرص: الموضوع، الجهة، التخصص، المدينة… بالعربية أو الإنجليزية') : ''}
+      <div id="bq-res">${items.length ? '' : '<div class="empty"><i class="fa-solid fa-bullhorn"></i><h3>لا توجد إعلانات بعد</h3><p>تظهر هنا طلبات الجهات التي تعيد الإدارة توجيهها، والإعلانات التي تنشرها من الإنترنت، وتبقى محفوظة.</p></div>'}</div>`;
+    const draw = () => {
+      if (!items.length) return;
+      const m = textMatcher(Opps.SQ.bc), L = m ? items.filter(x => m(x.k === 'req' ? bcHay(x.b) : Opps.adHay(x.o))) : items;
+      $('#bq-res', main).innerHTML = L.length ? Opps.byMonth(L, row, 'أرشيف طلبات', { openAll: !!m }) : Opps.noHits(Opps.SQ.bc);
+      const n = $('#bq-n', main); if (n) n.innerHTML = Opps.countLine(L.length, Opps.SQ.bc);
+    };
+    draw(); Opps.wireSearch(main, 'bq', q => { Opps.SQ.bc = q; draw(); });
     $$('[data-f]', main).forEach(b => b.onclick = () => { V.f = b.dataset.f; tab(main, t); });
     markSeen(t.id); Opps.markAdsSeen(t.id);
     // تحديث الشارات فوراً دون إعادة رسم الصفحة

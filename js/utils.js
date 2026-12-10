@@ -47,6 +47,30 @@ const normAr = s => toEnDigits(String(s || '').toLowerCase())
   .replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
   .replace(/\s+/g, ' ').trim();
 
+/* بحث نصي فوري باللغتين: كل كلمة يكتبها المستخدم يجب أن تظهر في النص (أو مرادفها باللغة الأخرى).
+ * «ال» التعريف تُحذف من الكلمة الطويلة فتطابق «التدريب» كلمة «تدريب»، والمرادفات الإنجليزية القصيرة (ai، hr، it) تُطابَق في بداية الكلمة */
+const SEARCH_SYN = [
+  ['مدرب', 'مدربه', 'مدربين', 'مدربات', 'trainer', 'trainers', 'coach', 'instructor', 'facilitator'], ['تدريب', 'تدريبي', 'تدريبيه', 'training', 'train'],
+  ['وظيفه', 'وظائف', 'وظيفي', 'job', 'jobs', 'vacancy', 'career', 'hiring'], ['دوره', 'دورات', 'course', 'courses', 'workshop'], ['برنامج', 'برامج', 'program', 'programme'],
+  ['موارد', 'hr', 'resources'], ['بشريه', 'human'], ['سلامه', 'safety', 'hse', 'ohs'], ['سيبراني', 'cyber', 'cybersecurity'], ['امن', 'security'],
+  ['ذكاء', 'ai', 'intelligence'], ['اصطناعي', 'artificial', 'ai'], ['بيانات', 'data', 'analytics'], ['مبيعات', 'sales'], ['تسويق', 'marketing'],
+  ['مشاريع', 'مشروع', 'project', 'projects', 'pmp'], ['جوده', 'quality', 'iso'], ['ماليه', 'مالي', 'finance', 'financial'], ['محاسبه', 'accounting', 'accountant'],
+  ['قياده', 'leadership', 'leader'], ['انجليزي', 'انجليزيه', 'english', 'ielts'], ['لغه', 'language'], ['خدمه', 'service'], ['عملاء', 'customer', 'customers'],
+  ['برمجه', 'programming', 'developer', 'coding'], ['تقنيه', 'technical', 'technology', 'it'], ['حاسب', 'computer'], ['مهارات', 'skills'], ['ناعمه', 'soft'],
+  ['تعليم', 'education', 'teaching'], ['معلم', 'teacher'], ['منسق', 'coordinator'], ['اخصائي', 'specialist'], ['مستشار', 'consultant'], ['مدير', 'manager'],
+  ['صيانه', 'maintenance'], ['كهرباء', 'electrical'], ['صحه', 'health'], ['طبي', 'medical'], ['تمريض', 'nursing'], ['مشتريات', 'procurement', 'purchasing'], ['امداد', 'supply'],
+  ['رياض', 'riyadh'], ['جده', 'jeddah'], ['دمام', 'dammam'], ['مكه', 'makkah', 'mecca'], ['مدينه', 'madinah', 'medina'], ['شرقيه', 'eastern'], ['ابها', 'abha'], ['تبوك', 'tabuk'], ['قصيم', 'qassim'],
+  ['بعد', 'remote', 'online'], ['حضوري', 'onsite'], ['جزئي', 'part-time', 'parttime'], ['سعودي', 'سعوديه', 'saudi', 'ksa'], ['حكوميه', 'حكومي', 'government', 'tender'],
+].map(g => g.map(normAr));
+function textMatcher(q) {
+  const terms = normAr(q).split(' ').filter(Boolean).map(w => (w.length > 4 && w.startsWith('ال') ? w.slice(2) : w));
+  if (!terms.length) return null;
+  const alts = terms.map(w => [w, ...new Set(SEARCH_SYN.filter(g => g.includes(w)).flat().filter(x => x !== w))]);
+  // الكلمة الإنجليزية القصيرة: المكتوبة تطابق بداية كلمة (ai لا تطابق trainer)، والمرادف يطابق كلمة كاملة
+  const has = (h, a, raw) => (a.length <= 3 && /^[a-z]+$/.test(a) ? new RegExp(`(^|[^a-z])${a}${raw ? '' : '([^a-z]|$)'}`).test(h) : h.includes(a));
+  return text => { const h = normAr(text); return alts.every(([w, ...syn]) => has(h, w, true) || syn.some(a => has(h, a, false))); };
+}
+
 /* كتابة الاسم العربي بالحروف الإنجليزية (نقحرة): قاموس للأسماء الشائعة، وقواعد حروف احتياطية لغيرها. اقتراح أولي يعدّله المستخدم */
 const NAME_EN = (() => {
   const d = {};
