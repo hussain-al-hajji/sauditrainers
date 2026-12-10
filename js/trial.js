@@ -62,6 +62,12 @@ const Trial = (() => {
     try { await navigator.clipboard.writeText(txt); return true; } catch { /* احتياط للمتصفحات القديمة */ }
     try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; } catch { return false; }
   };
+  // بيانات السداد والمزايا المعروضة في نافذة انتهاء التجربة، وتُستعمل أيضاً في رسالة Gmail الفردية (js/admin-expired.js)
+  function payInfo() {
+    const c = contact(), pi = Store.get('paymentInfo') || {}, iban = ibanOf(pi);
+    const bankLines = String(pi.bank || '').split('\n').map(x => x.trim()).filter(x => x && !/^(الآيبان|الايبان|iban)\s*[:：]/i.test(x) && !/^SA\d{2}[\s\d]+$/i.test(x));
+    return { fee: fee(), iban, bankLines, wa: c.wa, email: c.email, feats: Pitch.top(10).filter(i => !['trial', 'nocomm'].includes(i.id)).slice(0, 8) };
+  }
   function wallHtml(t) {
     const c = contact(), pi = Store.get('paymentInfo') || {}, iban = ibanOf(pi);
     const bankLines = String(pi.bank || '').split('\n').map(x => x.trim()).filter(x => x && !/^(الآيبان|الايبان|iban)\s*[:：]/i.test(x) && !/^SA\d{2}[\s\d]+$/i.test(x));
@@ -102,5 +108,5 @@ const Trial = (() => {
   // بدء التجربة: أيام الشهر من الآن
   const fresh = () => { const now = Date.now(); return { plan: 'trial', trialStart: now, trialEnd: now + DAYS * DAY }; };
   setInterval(() => { try { wallSync(); } catch { /* ignore */ } }, 60000);   // انتهاء التجربة أثناء فتح الصفحة
-  return { wallSync, unit, DAYS, LOCKED, plan, locked, daysLeft, page, open, isTab, banner, box, wire, fresh, rule };
+  return { wallSync, payInfo, unit, DAYS, LOCKED, plan, locked, daysLeft, page, open, isTab, banner, box, wire, fresh, rule };
 })();

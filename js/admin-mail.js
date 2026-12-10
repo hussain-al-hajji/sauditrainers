@@ -80,6 +80,7 @@ function aMail(main) {
       <button data-mt="daily" class="${tab === 'daily' ? 'on' : ''}"><i class="fa-solid fa-sun"></i>الرسالة اليومية</button>
       <button data-mt="weekly" class="${tab === 'weekly' ? 'on' : ''}"><i class="fa-solid fa-calendar-week"></i>الرسالة الأسبوعية</button>
       <button data-mt="initial" class="${tab === 'initial' ? 'on' : ''}"><i class="fa-solid fa-gift"></i>القبول المبدئي والتجربة</button>
+      <button data-mt="expired" class="${tab === 'expired' ? 'on' : ''}"><i class="fa-solid fa-hourglass-end"></i>انتهاء التجربة <span class="badge num">${expiredList().length}</span></button>
       <button data-mt="rcpt" class="${tab === 'rcpt' ? 'on' : ''}"><i class="fa-solid fa-envelope-circle-check"></i>إدارة المدعوّين <span class="badge num">${counts.i}</span></button>
       <button data-mt="tests" class="${tab === 'tests' ? 'on' : ''}"><i class="fa-solid fa-vial"></i>رسائل تجريبية</button>
       <button data-mt="hist" class="${tab === 'hist' ? 'on' : ''}"><i class="fa-solid fa-clock-rotate-left"></i>السجل</button>
@@ -89,7 +90,7 @@ function aMail(main) {
   $$('[data-mt]', main).forEach(b => b.onclick = () => { MailUI.tab = b.dataset.mt; aMail(main); });
   $('[data-go-monthly]', main).onclick = () => { Pages.admin.tab = 'monthly'; App.render(); };
   const body = $('#mbody', main);
-  ({ compose: mailCompose, daily: mailDaily, weekly: mailWeekly, initial: mailInitial, tests: mailTests, rcpt: mailRecipients, hist: mailHistory })[tab](body, main, counts);
+  ({ compose: mailCompose, daily: mailDaily, weekly: mailWeekly, initial: mailInitial, expired: mailExpired, tests: mailTests, rcpt: mailRecipients, hist: mailHistory })[tab](body, main, counts);
 }
 function mailBanner() {
   if (!Automation.on) return `<div class="banner warn"><i class="fa-solid fa-plug-circle-xmark"></i><span>الإرسال يحتاج ربط بريد المنصة (رابط السكربت <code>automationUrl</code> في <code>js/config.js</code> وإضافة ملف <code>Campaign.gs</code> للسكربت). يمكنك الكتابة والمعاينة الآن.</span></div>`;

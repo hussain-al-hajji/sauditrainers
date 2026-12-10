@@ -166,7 +166,7 @@ const Automation = {
   get url() { return window.ST_CONFIG.automationUrl || ''; },
   get on() { return /^https:\/\/script\.google\.com\//.test(this.url); },
   // إجراءات الإدارة تُرفق رمز دخول المشرف (Firebase ID token) ليتحقق منه السكربت؛ الإجراءات العامة (طلب تواصل/تسجيل) بلا رمز
-  ADMIN: ['campaign', 'outbox', 'publish', 'ping', 'snapshot', 'backfill', 'analytics', 'opps', 'push', 'health', 'draft'],
+  ADMIN: ['campaign', 'outbox', 'publish', 'ping', 'snapshot', 'backfill', 'analytics', 'opps', 'push', 'health', 'draft', 'expdraft'],
   MEMBER: ['sitebuild'],   // إجراءات يكفيها حساب مدرب أو مشرف مسجّل
   // طلب بناء الموقع بعد آخر تعديل على المدربين بـ45 ثانية (دمج التعديلات المتتالية في طلب واحد)؛ يتجاهله الخادم إن لم يكن الطالب مدرباً أو مشرفاً
   siteBuildSoon() {
