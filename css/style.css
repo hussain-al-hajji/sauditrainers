@@ -1572,3 +1572,12 @@ body.tl-walled { overflow: hidden; }
 .dsrch input[type=search] { width: 100%; padding-inline-start: 42px; border-radius: 999px; }
 .dsrch-n { min-height: 1.5em; margin: 0 0 10px; }
 .dsrch-n:empty { min-height: 0; margin: 0 0 8px; }
+/* شارة «عرضنا المميز» الذهبية: بجوار صياغة الرسوم في كل مكان */
+.offer-badge { display: inline-flex; align-items: center; gap: 6px; padding: 4px 14px; border-radius: 999px; background: linear-gradient(135deg, #F6E3A3, #D9B24E 55%, #C9A24B); color: #3A2A00; border: 1px solid #B8903A; font-family: var(--f-ui, inherit); font-weight: 800; font-size: .85rem; line-height: 1.7; box-shadow: 0 4px 14px -6px rgba(185,144,58,.7); white-space: nowrap; }
+.offer-badge i { font-size: .8em; }
+.price-offer { margin: 0 0 10px; }
+.mo-price .price-offer, .icard .price-offer { text-align: start; }
+.price .price-offer { margin-top: 6px; }
+.amt-inline .offer-badge { margin-inline-end: 8px; }
+.pmx-offer { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 3px 16px; border-radius: 999px; background: linear-gradient(135deg, #F6E3A3, #D9B24E 55%, #C9A24B); color: #3A2A00; font-weight: 800; font-size: .9em; border: 1px solid #B8903A; }
+#tl-wall .tl-amt .offer-badge { margin-bottom: 4px; }

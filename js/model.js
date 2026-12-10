@@ -8,7 +8,8 @@ const Data = (() => {
     // نصوص قديمة محفوظة تتحدث عن اشتراك سنوي: يُستبدل بنص الاشتراك مدى الحياة
     if (/اشتراك مدى الحياة|سنوي|عام كامل/.test(out.join.period || '')) out.join.period = d.join.period;
     if (/والنشر|دفعة واحدة|بلا تجديد|مجاناً مدى الحياة/.test(out.join.feeNote || '')) out.join.feeNote = d.join.feeNote;
-    out.join.payment = String(out.join.payment || '').replace('الرسوم تُدفع مرة واحدة فقط والاشتراك مدى الحياة.', d.join.payment.match(/الرسوم للسنة[^.]*\./)[0]);
+    ['period', 'payment', 'feeNote'].forEach(k => { out.join[k] = Pitch.modern(String(out.join[k] || '')); });   // محفوظ بصياغة «للسنة الأولى ويتجدد مجاناً»
+    out.faq = (out.faq || []).map(f => (f && f.a ? { ...f, a: Pitch.modern(f.a) } : f));
     return out;
   };
 
@@ -213,6 +214,7 @@ const Tpl = {
       if (old(sv.body)) { delete sv.body; delete sv.subject; }
       if (old(sv.wa)) delete sv.wa;
     }
+    ['subject', 'body', 'wa'].forEach(k => { if (sv[k] != null) sv[k] = Pitch.modern(sv[k]); });   // صياغة الرسوم المعتمدة (عرضنا المميز)
     const t = { ...def, ...sv }; const sp = x => (x && key === 'initial' ? x.replace(/\{benefits\}/g, '{benefitsSplit}') : x && key === 'final' ? x.replace(/\{benefits\}/g, '{benefitsAll}') : x); return { ...t, body: sp(this.withGuide(key, this.withBenefits(key, this.withTrial(key, t.body, false)), false)), wa: t.wa == null ? t.wa : sp(this.withGuide(key, this.withBenefits(key, this.withTrial(key, t.wa, true)), true)) }; },
   // نص واتساب: {benefits} بصيغة الواتساب (عناوين بخط عريض)
   waText(text, vars) { return String(text || '').replace(/\{benefitsSplit\}/g, Pitch.splitText('wa')).replace(/\{benefitsAll\}/g, Pitch.listText('wa', 'all')).replace(/\{benefits\}/g, Pitch.listText('wa')).replace(/\{(\w+)\}/g, (_, k) => (vars[k] ?? '')).trim(); },
@@ -222,7 +224,7 @@ const Tpl = {
   // متغيرات الرسالة: من الطلب (a) والمدرب المنشور (t) والرمز السري
   vars({ a = {}, t = null, secret = '' } = {}) {
     const c = Data.content(), name = (t?.name || a.name || '').trim();
-    const hon = honOf(a, t); return { name: addrName(name, hon) || name, first: addrFirst(name, hon) || name, appId: a.id || t?.appId || '', fee: c.join.fee, period: `${c.join.period} [${Pitch.renew}]`,
+    const hon = honOf(a, t); return { name: addrName(name, hon) || name, first: addrFirst(name, hon) || name, appId: a.id || t?.appId || '', fee: c.join.fee, period: `${c.join.period}، ${Pitch.renew}`,
       benefits: Pitch.listText('mail'), benefitsSplit: Pitch.splitText('mail'), benefitsAll: Pitch.listText('mail', 'all'), payment: c.join.payment, bank: Store.get('settings/payment/bank') || '(أضف بيانات الحساب البنكي في الإدارة ← قوالب)', memberCode: t?.code || '', trialEnd: t?.trialEnd ? fmtDate(t.trialEnd) : '', siteUrl: siteBase().replace(/\/$/, ''), secret,
       loginUrl: `${siteBase()}#/login`, profileUrl: t ? profileUrl(t) : '', statusUrl: `${siteBase()}#/status?id=${a.id || ''}` };
   },

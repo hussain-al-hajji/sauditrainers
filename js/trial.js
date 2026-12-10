@@ -18,7 +18,7 @@ const Trial = (() => {
   const daysLeft = t => Math.max(0, Math.ceil(((t && t.trialEnd) - Date.now()) / DAY));
   const unit = n => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? 'أيام' : 'يوماً');
   const fee = () => (Data.content().join || {}).fee || 720;
-  const rule = () => `سداد رسوم ${fee()} ريال للسنة الأولى [${Pitch.renew}]`;
+  const rule = () => `سداد ${Pitch.feeText(fee())} (${Pitch.offer})`;
   const pit = k => Pitch.byId(LOCKED[k].pitch) || {};
   const waMsg = t => `السلام عليكم، أنا ${t.name} (رقم العضوية ${t.code}) وأرغب بتأكيد اشتراكي الكامل في منصة مدرّبون سعوديّون.`;
   const contactBtn = t => { const wa = window.ST_CONFIG.platformWhatsapp; return wa ? `<a class="btn gold" target="_blank" rel="noopener" href="${esc(waLink(wa, waMsg(t)))}"><i class="fa-brands fa-whatsapp"></i> تأكيد الاشتراك الكامل</a>` : ''; };
@@ -77,8 +77,8 @@ const Trial = (() => {
       <div class="tl-ic"><i class="fa-solid fa-hourglass-end"></i></div>
       <h2 id="tl-pt">انتهت فترة التجربة المجانية</h2>
       <p class="tl-d">أهلاً ${esc(firstName(t.name))}، بياناتك محفوظة ولم تُحذف. للاستفادة من خدمات المنصة يمكنك سداد رسوم الاشتراك.</p>
-      <div class="tl-amt"><span>رسوم الاشتراك</span><b class="num">${esc(String(fee()))}</b><span>ريال سعودي · رسوم السنة الأولى كاملة، تُدفع مرة واحدة فقط</span></div>
-      <div class="tl-once"><i class="fa-solid fa-infinity"></i><div><b>${esc(Pitch.renew)}</b><br>تدفعها مرة واحدة فقط ولا رسوم إضافية بعد ذلك.</div></div>
+      <div class="tl-amt">${Pitch.offerTag()}<span>رسوم الاشتراك</span><b class="num">${esc(String(fee()))}</b><span>ريال سعودي · ${esc(Pitch.once)}</span></div>
+      <div class="tl-once"><i class="fa-solid fa-infinity"></i><div><b>${esc(Pitch.renew)}</b><br>تدفعه مرة واحدة فقط ولا رسوم إضافية بعد ذلك.</div></div>
       ${pi.bank || iban ? `<div class="tl-bank"><b><i class="fa-solid fa-building-columns"></i> بيانات الحساب البنكي</b>
         ${bankLines.map(l => `<div>${esc(l)}</div>`).join('')}
         ${iban ? `<div class="tl-iban"><span>الآيبان</span><code dir="ltr" id="tl-iban">${esc(iban)}</code><button type="button" class="btn sm gold" id="tl-copy"><i class="fa-regular fa-copy"></i> نسخ الآيبان</button></div>` : ''}

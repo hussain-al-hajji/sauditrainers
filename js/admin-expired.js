@@ -16,18 +16,19 @@ function expiredDoc(t) {
   const vars = { name: t.name || '', first, loginUrl: `${base}#/login`, siteUrl: base, profileUrl: `${base}#/t/${encodeURIComponent(t.slug || t.id)}`, code: t.code || '' };
   const feats = p.feats.map(i => `**${String(i.t).replace(/\*\*/g, '')}**\n${Pitch.brief(i)}`).join('\n\n');
   const blocks = [
-    { t: 'h', text: 'انتهت فترة التجربة المجانية', align: 'start' },
-    { t: 'p', text: `أهلاً ${first}،\nشكراً لأنك جرّبت منصة مدرّبون سعوديّون، وأسعدنا وجودك بيننا خلال هذه الفترة. نكتب لك لنطمئنك: **حسابك ما زال لك، وبطاقتك وصفحتك وكل معلوماتك المحفوظة كما هي، ولم يُحذف منها شيء.**`, align: 'start' },
+    { t: 'h', text: 'حسابك في «مدرّبون سعوديّون» لا يزال محفوظاً، ويمكنك الرجوع له في أي وقت.', align: 'start' },
+    { t: 'p', text: `أهلاً أ. ${first}،\nشكراً لأنك جرّبت منصة مدرّبون سعوديّون، وأسعدنا وجودك بيننا خلال هذه الفترة. نكتب لك لنطمئنك: **حسابك ما زال لك، وبطاقتك وصفحتك وكل معلوماتك المحفوظة كما هي، ولم يُحذف منها شيء.**`, align: 'start' },
     { t: 'p', text: 'ومتى رغبت في استئناف الاستفادة من خدمات المنصة، وتعزيز حضورك الرقمي أمام الجهات التدريبية، فبابك مفتوح، ويمكنك ذلك بسداد قيمة الاشتراك:', align: 'start' },
-    { t: 'stat', num: String(p.fee), text: 'ريال سعودي · رسوم السنة الأولى كاملة، تُدفع مرة واحدة فقط', note: `**${Pitch.renew}**\nتدفعها مرة واحدة ولا رسوم إضافية بعد ذلك.` },
-    { t: 'h', text: '✨ أبرز مزايا الاشتراك', align: 'start' },
+    { t: 'p', text: `[[${Pitch.offer}]]`, align: 'center' },
+    { t: 'stat', num: String(p.fee), text: `ريال سعودي · ${Pitch.once}`, note: 'تدفعه مرة واحدة ولا رسوم إضافية بعد ذلك.' },
+    { t: 'h', text: 'أبرز مزايا الاشتراك', align: 'start' },
     { t: 'box', text: feats },
   ];
-  if (p.bankLines.length || p.iban) blocks.push({ t: 'h', text: 'طريقة التفعيل متى شئت', align: 'start' }, { t: 'box', text: `${p.bankLines.length ? p.bankLines.join('\n') + '\n' : ''}${p.iban ? `**الآيبان:** ${p.iban}\n` : ''}\nبعد السداد أرسل إيصال الحوالة${p.email ? ` إلى بريد المنصة (${p.email})` : ' إلى بريد المنصة'} مع ذكر رقم عضويتك **${t.code || ''}**، وتؤكد الإدارة اشتراكك الكامل فتُفتح لك كل المزايا.` });
+  if (p.bankLines.length || p.iban) blocks.push({ t: 'h', text: 'طريقة التفعيل متى شئت', align: 'start' }, { t: 'box', text: `${p.bankLines.length ? p.bankLines.join('\n') + '\n' : ''}${p.iban ? `**الآيبان:** ${p.iban}\n` : ''}\nبعد السداد أرسل الإيصال بالرد على هذه الرسالة مع ذكر رقم عضويتك **${t.code || ''}**، وتؤكد الإدارة اشتراكك الكامل فتُفتح لك كل المزايا.` });
   blocks.push({ t: 'btn', text: 'الدخول إلى حسابي', url: `${base}#/login`, align: 'center' });
   if (p.wa) blocks.push({ t: 'btn', text: 'تواصل معنا عبر واتساب', url: waLink(p.wa, `السلام عليكم، معك ${t.name || ''} (رقم العضوية ${t.code || ''}) وأرغب باستئناف الاستفادة من خدمات المنصة.`), align: 'center' });
-  blocks.push({ t: 'hr' }, { t: 'p', text: 'نتطلع إلى استمرار رحلتك معنا، ونؤمن أن لديك الكثير مما تقدمه للجهات التدريبية في المملكة. 🌟\nمع تحياتنا،\nفريق منصة مدرّبون سعوديّون', align: 'start' });
-  return { doc: { subject: 'انتهت فترة التجربة المجانية', blocks, campaign: 'trial-ended' }, vars };
+  blocks.push({ t: 'hr' }, { t: 'p', text: 'نتطلع إلى استمرار رحلتك معنا، ونؤمن أن لديك الكثير مما تقدمه للجهات التدريبية في المملكة.\nمع تحياتنا،\nفريق منصة مدرّبون سعوديّون', align: 'start' });
+  return { doc: { subject: `أ. ${first}، حسابك في «مدرّبون سعوديّون» لا يزال محفوظاً`, blocks, campaign: 'trial-ended' }, vars };
 }
 
 function mailExpired(body) {
@@ -41,7 +42,7 @@ function mailExpired(body) {
     <div class="mail-list" style="max-height:320px;overflow:auto">${L.map(r => `<label class="mail-row ${ok(r) ? '' : 'off'}"><input type="checkbox" data-x="${esc(r.id)}" ${MailExpired.sel.has(r.id) ? 'checked' : ''} ${ok(r) ? '' : 'disabled'}>
       <span class="grow"><b>${esc(r.name || '—')}</b> <small class="num">${esc(r.code)}</small><small dir="ltr">${r.email ? esc(r.email) : 'لا بريد'}</small></span>
       <small class="muted">${r.optOut ? 'ألغى الاشتراك من الرسائل' : !r.valid ? 'بريد غير صالح أو مفقود' : r.done ? 'مسودة منذ ' + ago(r.done) : 'انتهت ' + fmtDate(r.end)}</small><button type="button" class="btn sm ghost" data-pv="${esc(r.id)}" title="معاينة"><i class="fa-solid fa-eye"></i></button></label>`).join('')}</div>` : '<div class="empty"><i class="fa-solid fa-circle-check"></i><h3>لا يوجد مدربون انتهت تجربتهم</h3><p class="muted">عند انتهاء تجربة أي مدرب تظهر هنا رسالته الجاهزة.</p></div>'}</div>
-    ${pv ? `<div class="pbox"><h3><i class="fa-solid fa-eye"></i> معاينة رسالة ${esc(pv.name)}</h3><div class="small" style="margin-bottom:8px"><b>الموضوع:</b> انتهت فترة التجربة المجانية</div><iframe id="ex-frame" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe></div>` : ''}`;
+    ${pv ? `<div class="pbox"><h3><i class="fa-solid fa-eye"></i> معاينة رسالة ${esc(pv.name)}</h3><div class="small" style="margin-bottom:8px"><b>الموضوع:</b> ${esc(expiredDoc(pv.t).doc.subject)}</div><iframe id="ex-frame" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:12px;background:#fff"></iframe></div>` : ''}`;
   if (pv) { const { doc, vars } = expiredDoc(pv.t); $('#ex-frame', body).srcdoc = mailHtml(doc, vars, mailOpts()); }
   $$('[data-x]', body).forEach(c => c.onchange = () => { c.checked ? MailExpired.sel.add(c.dataset.x) : MailExpired.sel.delete(c.dataset.x); $('#ex-make', body).innerHTML = `<i class="fa-brands fa-google"></i> إنشاء ${MailExpired.sel.size} مسودة في Gmail`; $('#ex-make', body).disabled = !MailExpired.sel.size; });
   $$('[data-pv]', body).forEach(b => b.onclick = e => { e.preventDefault(); MailExpired.pv = b.dataset.pv; mailExpired(body); });

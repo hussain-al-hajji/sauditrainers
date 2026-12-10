@@ -175,12 +175,12 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
       const list = P.items.filter(i => i.g === g); if (!list.length) return;
       blocks.push({ t: 'h', text: HEAD[g] + label, align: 'start' });
       list.forEach(i => blocks.push({ t: 'box', text: `${i.em || '✨'}  **${clean(i.t)}**${i.tr ? ' [[t:متاحة للتجربة المجانية]]' : i.x ? ' [[حصرية للمشتركين]]' : ''}${Pitch.brief(i) ? '\n' + clean(Pitch.brief(i)) : ''}` }));
-      if (g === 'value') blocks.push({ t: 'p', text: sub(`رسوم الاشتراك **{fee} ريالاً** للسنة الأولى [[${Pitch.renew}]]، ${Pitch.perDay(fee)}.`), align: 'start' });
+      if (g === 'value') blocks.push({ t: 'p', text: sub(`[[${Pitch.offer}]] **{fee} ريال** ${((Data.content().join || {}).period) || 'اشتراك مرة واحدة'}، ${Pitch.renew}. ${Pitch.perDay(fee)}.`), align: 'start' });
     });
     cta();
     blocks.push({ t: 'hr' });
     // الختام: لوحة الرسوم والمزايا بهوية قسم «انضم كمدرب» (مصدرها المحتوى التسويقي المركزي)
-    blocks.push({ t: 'price', img: `${base}assets/card-sample.jpg`, alt: 'نموذج بطاقة مدرب على المنصة', ribbon: 'شهر تجربة مجانية', num: String(fee), unit: 'ريال ' + (((Data.content().join || {}).period) || 'للسنة الأولى'), note: Pitch.renew, per: Pitch.perDay(fee),
+    blocks.push({ t: 'price', img: `${base}assets/card-sample.jpg`, alt: 'نموذج بطاقة مدرب على المنصة', ribbon: 'شهر تجربة مجانية', offer: Pitch.offer, num: String(fee), unit: 'ريال ' + (((Data.content().join || {}).period) || 'اشتراك مرة واحدة'), note: Pitch.renew, per: Pitch.perDay(fee),
       items: P.items.filter(i => i.id !== 'trial').map(i => ({ t: clean(i.s || i.t), tag: Pitch.tagText(i), tone: i.tr ? 'g' : 'a' })), text: 'سجّل كمدرب الآن', url: `${base}#/join` });
     blocks.push({ t: 'p', text: sub(outro), align: 'start' });
     return { subject: sub(subject), blocks, atts: [], campaign: `monthly-pub-${ym}` };
@@ -250,7 +250,7 @@ ${siteBase()}monthly/
 🎁 جرّب المنصة مجاناً لمدة شهر، وسجّل كمدرب سعودي:
 ${siteBase()}#/join
 
-المنصة حصرية للمدربين السعوديين، وتجدّد اشتراكك مجاناً بشكل تلقائي مدى الحياة بعد السنة الأولى.`;
+المنصة حصرية للمدربين السعوديين، والاشتراك مرة واحدة، والاستفادة مدى الحياة دون تجديد.`;
   }
 
   /* ===== «الرسالة اليومية»: قالب جاهز للجيميل بأعداد الفرص والوظائف المنشورة (اليوم · منذ الأحد · منذ أول الشهر) ===== */

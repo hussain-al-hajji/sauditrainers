@@ -73,6 +73,7 @@ function mailBlockHtml(b, vars, o) {
       const im = mailImgUrl(b.img, 800);
       const inner =
         (b.ribbon ? '<div style="display:inline-block;background:' + GOLD + ';color:#00391F;font-weight:bold;font-size:13px;padding:5px 16px;border-radius:999px;margin-bottom:12px">&#127873; ' + mEsc(mailVars(b.ribbon, vars)) + '</div>' : '') +
+        (b.offer ? '<div style="margin:0 0 10px"><span style="display:inline-block;background:#E4C77A;background-image:linear-gradient(135deg,#F3DE9B,#C9A24B);color:#3A2A00;font-weight:bold;font-size:14px;padding:5px 18px;border-radius:999px;border:1px solid #B8903A">&#128081; ' + mEsc(mailVars(b.offer, vars)) + '</span></div>' : '') +
         (im ? '<div style="margin:4px 0 16px"><img src="' + mEsc(im) + '" alt="' + mEsc(b.alt || 'نموذج بطاقة مدرب') + '" style="display:inline-block;width:100%;max-width:380px;height:auto;border-radius:16px;border:3px solid #6E9A7F"></div>' : '') +
         '<div style="font-size:52px;font-weight:bold;line-height:1.2;color:#FFFFFF"><font color="#FFFFFF">' + mEsc(mailVars(b.num, vars)) + '</font> <span style="font-size:17px;color:#E4C77A;font-weight:bold"><font color="#E4C77A">' + mEsc(mailVars(b.unit, vars)) + '</font></span></div>' +
         (b.note ? '<div style="margin:8px 0 2px"><span style="display:inline-block;padding:3px 14px;border-radius:999px;background:#2E7A55;border:1px solid #6E9A7F;font-size:13px;color:#EEF3E5"><font color="#EEF3E5">&#8734; ' + mEsc(mailVars(b.note, vars)) + '</font></span></div>' : '') +

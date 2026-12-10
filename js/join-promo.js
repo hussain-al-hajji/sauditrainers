@@ -28,10 +28,10 @@ const PromoSlides = (() => {
     { id: 'intro', name: 'التعريف والاشتراك', theme: 'dark', kick: 'المنصة الحصرية للمدربين السعوديين', html: c => `
       <div class="pmx-t"><h3>استثمار واحد<span class="acc">يعمل لأجلك دائماً</span></h3>
         <p class="sub">بطاقتك وصفحتك وملفك الاحترافي، وفرص تدريب ووظائف تتجدد من عشرات المصادر، في منصة التسجيل فيها حصري للمدربين السعوديين.</p>
-        <div class="pmx-price"><span>${esc(c.join.period)}<br>${esc(Pitch.renew)}</span><strong class="num">${esc(c.join.fee)}</strong><span>ريال</span></div>${cta('ابدأ التسجيل الآن')}</div>
+        <div class="pmx-offer"><i class="fa-solid fa-crown"></i> ${esc(Pitch.offer)}</div><div class="pmx-price"><span>${esc(c.join.period)}<br>${esc(Pitch.renew)}</span><strong class="num">${esc(c.join.fee)}</strong><span>ريال</span></div>${cta('ابدأ التسجيل الآن')}</div>
       <div class="pmx-v pmx-fan"><div class="fc c2">${sampleCard(1)}</div><div class="fc c3">${sampleCard(2)}</div><div class="fc c1">${sampleCard(0)}</div></div>` },
     { id: 'value', name: 'ماذا تحصل عليه؟', theme: 'light', kick: 'قيمة الاشتراك', html: c => `
-      <div class="pmx-t"><h3>اشتراك يتجدد مجاناً<span class="acc">وعوائد تتجدد</span></h3><p class="sub"><b class="num">${esc(c.join.fee)}</b> ريال ${esc(c.join.period)}، ${esc(Pitch.perDay(c.join.fee))}. ولا عمولة على عقودك.</p>${cta()}</div>
+      <div class="pmx-t"><h3>اشتراك مرة واحدة<span class="acc">وعوائد تتجدد</span></h3><p class="sub"><b class="num">${esc(c.join.fee)}</b> ريال ${esc(c.join.period)}، ${esc(Pitch.perDay(c.join.fee))}. ولا عمولة على عقودك.</p>${cta()}</div>
       <div class="pmx-v pmx-tiles">${['opps', 'jobs', 'profile', 'pdf', 'exclusive'].map(ti).join('')}</div>` },
     { id: 'perks', name: 'مزايا الاشتراك', theme: 'dark', kick: 'للمدربين السعوديين', html: () => `
       <div class="pmx-t"><h3>اشتراك واحد<span class="acc">بأربع عوائد</span></h3><p class="sub">ما تحتاجه لتُرى وتُطلب، دون أن تتفرغ للتسويق.</p>${cta()}</div>
@@ -48,7 +48,7 @@ const PromoSlides = (() => {
         <div class="pmx-fm"><span><i class="fa-solid fa-file-pdf"></i> ملف PDF</span><span><i class="fa-solid fa-image"></i> 3 مقاسات</span><span><i class="fa-solid fa-qrcode"></i> رمز QR</span></div>${cta()}</div>
       <div class="pmx-v pmx-cardv"><div class="cw">${sampleCard(1)}</div><span class="fl f1"><i class="fa-solid fa-file-pdf"></i> ملف PDF بغلاف أنيق</span><span class="fl f2"><i class="fa-solid fa-pen"></i> عدّل متى شئت</span><span class="fl f3"><i class="fa-solid fa-share-nodes"></i> شارك بنقرة</span></div>` },
     { id: 'zero', name: 'بدون عمولة', theme: 'dark', kick: 'للمدربين السعوديين', html: () => `
-      <div class="pmx-t"><h3>كل ما تحصل عليه<span class="acc">يبقى لك</span></h3><p class="sub">لا عمولة على عقودك، والاشتراك يتجدد مجاناً بشكل تلقائي مدى الحياة بعد السنة الأولى.</p>${cta()}</div>
+      <div class="pmx-t"><h3>كل ما تحصل عليه<span class="acc">يبقى لك</span></h3><p class="sub">لا عمولة على عقودك، والاشتراك مرة واحدة واستفادتك منه مدى الحياة دون تجديد.</p>${cta()}</div>
       <div class="pmx-v pmx-zero"><span class="rg r1"></span><span class="rg r2"></span><b class="num">0%</b></div>` },
     { id: 'panel', name: 'لوحة التحكم الخاصة', theme: 'dark', kick: 'لوحتك الخاصة', html: () => `
       <div class="pmx-t"><h3>لكل مدرب<span class="acc">لوحة تحكم خاصة</span></h3><p class="sub">ادخل برمز الدخول الخاص بك وأدر حضورك بنفسك: تعديل فوري يظهر للزوار، وطلبات تصلك مباشرة بالبريد وفي لوحتك.</p></div>
