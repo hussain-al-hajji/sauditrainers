@@ -11,9 +11,15 @@ function expiredList() {
 }
 
 // الرسالة الفردية لمدرب: العنوان نفسه الظاهر في النافذة المنبثقة، والمزايا نفسها
+// إحصاءات الشهر حتى لحظة توليد الرسالة: فرص التدريب (إعلانات الإدارة وطلبات الجهات) ووظائف التدريب المنشورة منذ بداية الشهر
+function expiredMonth() {
+  const ym = new Date(Date.now() + 3 * 36e5).toISOString().slice(0, 7), a = MonthStats.compute()[ym] || {}, s = Store.get(`stats/month/${ym}`) || {};
+  return { opps: Math.max((a.requests || 0) + (a.ads || 0), (s.requests || 0) + (s.ads || 0)), jobs: Math.max(a.jobs || 0, s.jobs || 0) };
+}
 function expiredDoc(t) {
   const p = Trial.payInfo(), base = siteBase(), first = firstName(t.name) || 'الزميل';
   const vars = { name: t.name || '', first, loginUrl: `${base}#/login`, siteUrl: base, profileUrl: `${base}#/t/${encodeURIComponent(t.slug || t.id)}`, code: t.code || '' };
+  const ms = expiredMonth(), num = n => Number(n || 0).toLocaleString('en-US'), upTo = `منذ بداية الشهر حتى ${fmtDate(Date.now())}`;
   const feats = p.feats.map(i => `**${String(i.t).replace(/\*\*/g, '')}**\n${Pitch.brief(i)}`).join('\n\n');
   const blocks = [
     { t: 'h', text: 'حسابك في «مدرّبون سعوديّون» لا يزال محفوظاً، ويمكنك الرجوع له في أي وقت.', align: 'start' },
@@ -23,6 +29,10 @@ function expiredDoc(t) {
     { t: 'stat', num: String(p.fee), text: `ريال سعودي · ${Pitch.once}`, note: 'تدفعه مرة واحدة ولا رسوم إضافية بعد ذلك.' },
     { t: 'h', text: 'أبرز مزايا الاشتراك', align: 'start' },
     { t: 'box', text: feats },
+    { t: 'h', text: 'إحصائيات المنصة هذا الشهر', align: 'start' },
+    { t: 'stat', num: num(ms.opps), text: 'فرصة تدريب منشورة', note: upTo },
+    { t: 'stat', num: num(ms.jobs), text: 'وظيفة تدريب منشورة', note: upTo },
+    { t: 'btn', text: 'تصفّح النشرات الشهرية لإحصائيات أكثر', url: `${base}#/monthly`, align: 'center' },
   ];
   if (p.bankLines.length || p.iban) blocks.push({ t: 'h', text: 'طريقة التفعيل متى شئت', align: 'start' }, { t: 'box', text: `${p.bankLines.length ? p.bankLines.join('\n') + '\n' : ''}${p.iban ? `**الآيبان:** ${p.iban}\n` : ''}\nبعد السداد أرسل الإيصال بالرد على هذه الرسالة مع ذكر رقم عضويتك **${t.code || ''}**، وتؤكد الإدارة اشتراكك الكامل فتُفتح لك كل المزايا.` });
   blocks.push({ t: 'btn', text: 'الدخول إلى حسابي', url: `${base}#/login`, align: 'center' });
