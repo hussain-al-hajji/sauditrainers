@@ -212,7 +212,7 @@ function portalReq(main, t) {
   const P = Pages.me, leads = Store.list('leads').filter(l => l.trainerId === t.id && l.status === 'new').length, ads = Broadcast.unread(t.id).length + Opps.unreadAds(t.id).length;
   if (P.rq !== 'bc') P.rq = 'leads';
   main.innerHTML = `<div class="dash-h"><h2>طلبات وفرص التدريب</h2><span class="muted small">طلبات الجهات الموجهة إليك، وإعلانات الفرص العامة</span></div>
-    <div class="chips rq-chips" style="margin-bottom:14px"><button type="button" class="chip ${P.rq === 'leads' ? 'on' : ''}" data-rq="leads"><i class="fa-solid fa-inbox"></i> موجهة لك${leads ? ` <small class="num">(${leads})</small>` : ''}</button><button type="button" class="chip ${P.rq === 'bc' ? 'on' : ''}" data-rq="bc"><i class="fa-solid fa-bullhorn"></i> إعلانات عامة${ads ? ` <small class="num">(${ads})</small>` : ''}</button></div>
+    <div class="chips rq-chips" style="margin-bottom:14px"><button type="button" class="chip ${P.rq === 'leads' ? 'on' : ''}" data-rq="leads"><i class="fa-solid fa-inbox"></i> موجهة لك${leads ? `<span class="rq-bdg num" aria-label="${leads} جديد">${leads}</span>` : ''}</button><button type="button" class="chip ${P.rq === 'bc' ? 'on' : ''}" data-rq="bc"><i class="fa-solid fa-bullhorn"></i> إعلانات عامة${ads ? `<span class="rq-bdg num" aria-label="${ads} جديد">${ads}</span>` : ''}</button></div>
     <div class="rq-body" id="rq-body"></div>`;
   $$('[data-rq]', main).forEach(b => b.onclick = () => { P.rq = b.dataset.rq; App.render(); });
   (P.rq === 'bc' ? Broadcast.tab : portalLeads)($('#rq-body', main), t);
