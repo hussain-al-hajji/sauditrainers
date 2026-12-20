@@ -1,7 +1,7 @@
 /* لوحة المدرب: بطاقتي، تعديل البيانات بمعاينة حيّة، الطلبات الواردة */
 
 Pages.me = {
-  tab: 'guide',
+  tab: 'req',
   rq: 'leads',   // الزر المضغوط داخل «طلبات وفرص التدريب»: leads (موجهة لك، الافتراضي) | bc (إعلانات عامة)
   guard() { const s = Auth.current(); return s?.kind === 'trainer' ? null : '#/login'; },
   render() {
@@ -22,7 +22,7 @@ Pages.me = {
     tabs.push(['vid', 'fa-circle-play', 'نماذج الفيديو'], ['rv', 'fa-star', 'مراجعات وتوصيات', Reviews.unread(t.id)]);
     if (featureOn('announcements')) tabs.push(['ann', 'fa-bell-concierge', 'إعلانات الإدارة', annNew]);
     tabs.push(['pub', 'fa-arrow-up-right-from-square', 'صفحتي العامة'], ['guide', 'fa-compass', 'دليل المدرب']);
-    if (this.tab === 'pub' || !tabs.some(x => x[0] === this.tab)) this.tab = 'guide';
+    if (this.tab === 'pub' || !tabs.some(x => x[0] === this.tab)) this.tab = 'req';
     return `<div class="wrap dash">
       <aside class="side">
         <div class="who">${Card.avatar(t, 'av')}<div class="grow"><b>${esc(t.name)}</b><small class="num">${esc(t.code)}</small></div><button type="button" class="bell" id="bell" title="الإشعارات" aria-label="الإشعارات"><i class="fa-solid fa-bell"></i>${fresh + bcNew + Broadcast.noticesNew(t.id) ? `<span class="bdg num">${fresh + bcNew + Broadcast.noticesNew(t.id)}</span>` : ''}</button></div>
