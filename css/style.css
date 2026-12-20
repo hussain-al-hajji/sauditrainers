@@ -1581,3 +1581,5 @@ body.tl-walled { overflow: hidden; }
 .amt-inline .offer-badge { margin-inline-end: 8px; }
 .pmx-offer { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 3px 16px; border-radius: 999px; background: linear-gradient(135deg, #F6E3A3, #D9B24E 55%, #C9A24B); color: #3A2A00; font-weight: 800; font-size: .9em; border: 1px solid #B8903A; }
 #tl-wall .tl-amt .offer-badge { margin-bottom: 4px; }
+.rq-body > .dash-h h2 { display: none; }
+.rq-body > .dash-h { margin-top: 0; }

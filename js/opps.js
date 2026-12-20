@@ -226,7 +226,10 @@ const Opps = (() => {
   function admin(main) {
     const jl = jobsAdmin(), set = Store.get('settings/opps') || {}, jq = arr(set.jobQueries).length ? arr(set.jobQueries) : JOB_DEFAULT, last = set.lastRun || {};
     const arch = Store.get('jobsArchive') || {}, stat = Store.get('stats/month') || {}, jm = [...new Set([...Object.keys(arch), ...jl.map(j => ymKey(j.ts))])].sort().reverse();
-    main.innerHTML = `<div class="dash-h"><h2>وظائف</h2><span class="muted small">وظائف التدريب المجلوبة آلياً من Google Jobs وتظهر في حسابات المدربين</span></div>
+    main.innerHTML = `<div class="dash-h"><h2>وظائف</h2><span class="muted small">وظائف التدريب المجلوبة آلياً من Google Jobs، ويمكنك إضافة وظائف يدوياً، وتظهر كلها في حسابات المدربين</span></div>
+      <div class="pbox" style="margin-bottom:12px"><h3><i class="fa-solid fa-pen-to-square"></i> إضافة وظيفة يدوياً</h3>
+        <p class="small muted">أضف إعلان وظيفة وصلك من أي مصدر (واتساب، لينكدإن، موقع جهة...) فيظهر فوراً في «وظائف التدريب» داخل حسابات المدربين بجانب الوظائف المجلوبة آلياً، ويخضع للأرشفة الشهرية نفسها. رابط التقديم مطلوب.</p>
+        <button class="btn primary" id="jb-add"><i class="fa-solid fa-plus"></i> إضافة وظيفة</button></div>
       <div class="pbox" style="margin-bottom:12px"><h3><i class="fa-solid fa-robot"></i> الجلب الآلي</h3>
         <p class="small muted">${last.ts ? `آخر تشغيل: ${ago(last.ts)} - ${last.jobsFound ?? 0} نتيجة في السعودية، ${last.jobs ?? 0} جديدة.` : 'لم يُشغَّل بعد.'} يعمل يومياً بعد تفعيل المشغّل في سكربت Google، أو اضغط «جلب الآن».</p>
         ${arr(last.log).length ? `<details class="small" style="margin:0 0 10px"><summary style="color:var(--warn);cursor:pointer">رسائل آخر تشغيل (${arr(last.log).length}) - قد تكون قديمة</summary><div style="color:var(--warn);margin-top:6px" dir="auto">${arr(last.log).map(x => `<div>${esc(x)}</div>`).join('')}</div><button class="btn sm ghost" id="op-clrlog" style="margin-top:8px"><i class="fa-solid fa-broom"></i> مسح الرسائل</button></details>` : ''}
@@ -239,11 +242,11 @@ const Opps = (() => {
         </div>
         ${arr(last.stats).length ? `<details class="small" style="margin-top:10px"><summary style="cursor:pointer"><b>إنتاجية كل عبارة في آخر تشغيل</b> (لتبقي الأنفع وتحذف الأضعف)</summary><table class="tbl" style="margin-top:8px"><thead><tr><th>العبارة</th><th>نتائج Google</th><th>داخل السعودية</th><th>جديدة</th></tr></thead><tbody>${[...arr(last.stats)].sort((x, y) => (y.added || 0) - (x.added || 0) || (y.ksa || 0) - (x.ksa || 0)).map(r => `<tr><td dir="auto">${esc(r.q)}</td><td class="num">${r.raw ?? 0}</td><td class="num">${r.ksa ?? 0}</td><td class="num"><b>${r.added ?? 0}</b></td></tr>`).join('')}</tbody></table></details>` : ''}
         <div class="row" style="gap:8px;margin-top:8px"><button class="btn" id="op-save"><i class="fa-solid fa-floppy-disk"></i> حفظ الإعدادات</button>${Automation.on ? '<button class="btn primary" id="op-run"><i class="fa-solid fa-rotate"></i> جلب الآن</button>' : '<small class="muted">الأتمتة غير مفعّلة</small>'}</div></div>
-      <div class="pbox" style="margin-bottom:12px"><h3><i class="fa-brands fa-google"></i> وظائف Google Jobs المنشورة تلقائياً (${jl.length})</h3>
+      <div class="pbox" style="margin-bottom:12px"><h3><i class="fa-solid fa-briefcase"></i> الوظائف المنشورة: تلقائية من Google Jobs ويدوية (${jl.length})</h3>
         <p class="small muted">تُنشر مباشرة في قسم «وظائف مدربين من Google Jobs» داخل حسابات المدربين بلا مراجعة، ولا تُحذف: تُؤرشف شهرياً (الشهر الحالي ظاهر وما قبله في «أرشيف وظائف») في حسابات المدربين وهنا، ويمكن تصديرها CSV للإدارة وللمدربين. احذف فقط ما لا يناسب بزر الحذف في السطر.</p>
         ${jm.filter(m => jl.some(j => ymKey(j.ts) === m)).map((m, k) => { const L = jl.filter(j => ymKey(j.ts) === m); return `<details class="pbox" style="margin:8px 0" ${k === 0 ? 'open' : ''}><summary style="cursor:pointer"><b><i class="fa-regular fa-calendar"></i> ${esc(ymName(m))}</b> <span class="pill info">${anNum(L.length)} وظيفة</span></summary>
           <div class="row" style="margin:8px 0"><button class="btn sm" data-jx="${m}"><i class="fa-solid fa-file-csv"></i> تصدير هذا الشهر CSV</button></div>
-          ${L.map(j => `<div class="lead"><span class="ic"><i class="fa-solid fa-briefcase"></i></span><div><b><a href="${esc(safeUrl(j.url) || '#')}" target="_blank" rel="noopener nofollow">${esc(j.title)}</a></b> <small class="muted">${esc(j.org || '')} ${esc(j.loc || '')} · ${ago(j.ts)}${j._p === 'jobsOld' || (j.ts || 0) < Date.now() - JOB_DAYS * 864e5 ? ' · <span class="pill gray">مؤرشفة</span>' : ''}</small></div><div class="acts"><button class="btn sm danger" data-jdel="${esc(j.id)}" data-jp="${esc(j._p)}"><i class="fa-solid fa-trash"></i></button></div></div>`).join('')}</details>`; }).join('') || '<p class="muted small">لا توجد وظائف بعد.</p>'}</div>
+          ${L.map(j => `<div class="lead"><span class="ic"><i class="fa-solid fa-briefcase"></i></span><div><b><a href="${esc(safeUrl(j.url) || '#')}" target="_blank" rel="noopener nofollow">${esc(j.title)}</a></b>${j.src === 'manual' ? ' <span class="pill gold">يدوية</span>' : ''} <small class="muted">${esc(j.org || '')} ${esc(j.loc || '')} · ${ago(j.ts)}${j._p === 'jobsOld' || (j.ts || 0) < Date.now() - JOB_DAYS * 864e5 ? ' · <span class="pill gray">مؤرشفة</span>' : ''}</small></div><div class="acts">${j.src === 'manual' ? `<button class="btn sm" data-jedit="${esc(j.id)}" data-jp="${esc(j._p)}" title="تعديل"><i class="fa-solid fa-pen"></i></button>` : ''}<button class="btn sm danger" data-jdel="${esc(j.id)}" data-jp="${esc(j._p)}"><i class="fa-solid fa-trash"></i></button></div></div>`).join('')}</details>`; }).join('') || '<p class="muted small">لا توجد وظائف بعد.</p>'}</div>
       <div class="pbox"><h3><i class="fa-solid fa-file-export"></i> تصدير الوظائف الشهرية</h3>
         <p class="small muted">في بداية كل شهر يُجهّز السكربت تلقائياً ملف CSV بوظائف الشهر المنتهي (وتبقى كل الوظائف محفوظة عندك حتى بعد اختفائها من حسابات المدربين) ويظهر رابطه هنا للتحميل. ويمكنك تصدير أي شهر من الوظائف المتاحة الآن مباشرة.</p>
         ${jm.length ? `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>الشهر</th><th>عدد الوظائف</th><th>ملف الشهر التلقائي</th><th>تصدير الآن</th></tr></thead><tbody>${jm.map(m => { const a = arch[m], n = (stat[m] || {}).jobs, live = jl.filter(j => ymKey(j.ts) === m).length; return `<tr><td><b>${esc(ymName(m))}</b></td><td class="num">${anNum(n != null ? n : live)}</td><td>${a && /^https:\/\//.test(a.url || '') ? `<a class="btn sm primary" href="${esc(a.url)}" target="_blank" rel="noopener"><i class="fa-solid fa-download"></i> تحميل (${anNum(a.count || 0)} وظيفة)</a>` : '<span class="muted small">لم يُجهَّز بعد</span>'}</td><td>${live ? `<button class="btn sm" data-jx="${m}"><i class="fa-solid fa-file-csv"></i> CSV (${anNum(live)})</button>` : '<span class="muted small">—</span>'}</td></tr>`; }).join('')}</tbody></table></div>` : '<p class="muted small">لا وظائف مجلوبة بعد.</p>'}
@@ -259,6 +262,26 @@ const Opps = (() => {
     $('#op-clrlog', main) && ($('#op-clrlog', main).onclick = () => { Store.remove('settings/opps/lastRun/log'); toast('تم مسح الرسائل'); });
     $('#op-jclr', main) && ($('#op-jclr', main).onclick = async () => { if (await confirmBox(`حذف ${jl.length} وظيفة من حسابات المدربين؟`, { ok: 'حذف', danger: true })) { jl.forEach(j => Store.remove(`${j._p}/${j.id}`)); toast('تم الحذف'); } });
     $$('[data-jdel]', main).forEach(b => b.onclick = () => Store.remove(`${b.dataset.jp === 'jobsOld' ? 'jobsOld' : 'jobs'}/${b.dataset.jdel}`));
+    const jobEditor = rec => {
+      const m = modal(`<h3><i class="fa-solid fa-briefcase"></i> ${rec ? 'تعديل الوظيفة' : 'إضافة وظيفة يدوياً'}</h3>
+        <form id="jf" style="display:grid;gap:10px">
+          ${field('المسمى الوظيفي', `<input name="title" required maxlength="200" value="${esc(rec?.title || '')}">`)}
+          ${field('رابط التقديم أو الإعلان (https)', `<input name="url" type="url" dir="ltr" required maxlength="500" placeholder="https://" value="${esc(rec?.url || '')}">`)}
+          <div class="row" style="gap:10px;flex-wrap:wrap"><div style="flex:1;min-width:160px">${field('الجهة (اختياري)', `<input name="org" maxlength="160" value="${esc(rec?.org || '')}">`)}</div><div style="flex:1;min-width:160px">${field('المدينة (اختياري)', `<input name="loc" maxlength="80" value="${esc(rec?.loc || '')}">`)}</div><div style="flex:1;min-width:160px">${field('نوع الدوام (اختياري)', `<input name="sched" maxlength="40" placeholder="دوام كامل / جزئي / عن بُعد" value="${esc(rec?.sched || '')}">`)}</div></div>
+          ${field('المصدر (اختياري)', `<input name="site" maxlength="80" placeholder="واتساب، لينكدإن..." value="${esc(rec?.site || '')}">`)}
+          ${field('وصف الوظيفة (اختياري)', `<textarea name="desc" rows="6" maxlength="2000">${esc(rec?.desc || '')}</textarea>`)}
+          <div class="row end" style="gap:8px"><button type="button" class="btn ghost" data-close>إلغاء</button><button class="btn primary" type="submit"><i class="fa-solid fa-circle-check"></i> ${rec ? 'حفظ' : 'نشر للمدربين'}</button></div>
+        </form>`, { wide: true });
+      $('#jf', m.el).onsubmit = e => {
+        e.preventDefault(); const f = e.target, url = safeUrl(f.url.value.trim());
+        if (!url || !/^https:\/\//.test(url)) return toast('رابط الوظيفة يجب أن يبدأ بـ https://', 'error');
+        const id = rec?.id || 'm' + Store.newId().replace(/[^A-Za-z0-9_-]/g, '').slice(0, 30), out = { id, ts: rec?.ts || Date.now(), title: f.title.value.trim(), url, src: 'manual' };
+        ['org', 'loc', 'sched', 'site', 'desc'].forEach(k => { const v = f[k].value.trim(); if (v) out[k] = v; });
+        Store.set(`${rec?._p || 'jobs'}/${id}`, out); Security.log(rec ? 'تعديل وظيفة يدوية' : 'إضافة وظيفة يدوية', out.title); toast(rec ? 'تم الحفظ' : 'نُشرت الوظيفة للمدربين'); m.close();
+      };
+    };
+    $('#jb-add', main).onclick = () => jobEditor(null);
+    $$('[data-jedit]', main).forEach(b => b.onclick = () => jobEditor(jl.find(j => j.id === b.dataset.jedit && j._p === b.dataset.jp)));
     $$('[data-jx]', main).forEach(b => b.onclick = () => saveCsv(`وظائف-التدريب-${b.dataset.jx}.csv`, jobRows(jl.filter(j => ymKey(j.ts) === b.dataset.jx))));
   }
 

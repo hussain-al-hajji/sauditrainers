@@ -2,6 +2,7 @@
 
 Pages.me = {
   tab: 'guide',
+  rq: 'leads',   // الزر المضغوط داخل «طلبات وفرص التدريب»: leads (موجهة لك، الافتراضي) | bc (إعلانات عامة)
   guard() { const s = Auth.current(); return s?.kind === 'trainer' ? null : '#/login'; },
   render() {
     const s = Auth.current();
@@ -10,23 +11,24 @@ Pages.me = {
     const leads = Store.list('leads').filter(l => l.trainerId === t.id);
     const fresh = leads.filter(l => l.status === 'new').length;
     const bcNew = Broadcast.unread(t.id).length;
-    const tabs = [['guide', 'fa-compass', 'دليل المدرب'], ['home', 'fa-id-card', 'بطاقتي'], ['edit', 'fa-pen-to-square', 'تعديل البيانات'], ['leads', 'fa-inbox', 'طلبات موجهة لك', fresh], ['bc', 'fa-bullhorn', 'طلبات عامة', bcNew + Opps.unreadAds(t.id).length]];
+    if (this.tab === 'leads' || this.tab === 'bc') { this.rq = this.tab; this.tab = 'req'; }   // التبويبان القديمان صارا زرّين داخل «طلبات وفرص التدريب»
     const annNew = News.unread(t.id).length;
     try { Push.setBadge(fresh + bcNew + Broadcast.noticesNew(t.id) + annNew + Opps.unread(t.id).length + Reviews.unread(t.id)); } catch { /* ignore */ }
     const lk = Trial.locked(t);   // فترة التجربة: التبويبات الثلاثة تظهر باهتة مع قفل
-    tabs.push(['opps', 'fa-briefcase', 'وظائف التدريب', lk ? 0 : Opps.unreadJobs(t.id).length, lk]);
+    // الترتيب: طلبات وفرص التدريب ← وظائف التدريب ← بطاقتي ← تعديل البيانات ← أخباري ← نماذج الفيديو ← مراجعات وتوصيات ← إعلانات الإدارة ← صفحتي العامة ← دليل المدرب
+    const tabs = [['req', 'fa-inbox', 'طلبات وفرص التدريب', fresh + bcNew + Opps.unreadAds(t.id).length],
+      ['opps', 'fa-briefcase', 'وظائف التدريب', lk ? 0 : Opps.unreadJobs(t.id).length, lk], ['home', 'fa-id-card', 'بطاقتي'], ['edit', 'fa-pen-to-square', 'تعديل البيانات']];
     if (featureOn('news')) tabs.push(['news', 'fa-newspaper', 'أخباري', 0, lk]);
-    tabs.push(['vid', 'fa-circle-play', 'نماذج الفيديو']);
-    tabs.push(['blog', 'fa-feather-pointed', 'المدونة']);   // يفتح صفحة المدونة العامة /blog/ (حلّت محل «مكتبة المدرب»)
-    tabs.push(['rv', 'fa-star', 'مراجعات وتوصيات', Reviews.unread(t.id)]);
-    if (featureOn('announcements')) tabs.push(['ann', 'fa-bell-concierge', 'إعلانات', annNew]);
-    if (this.tab === 'blog' || !tabs.some(x => x[0] === this.tab)) this.tab = 'guide';
+    tabs.push(['vid', 'fa-circle-play', 'نماذج الفيديو'], ['rv', 'fa-star', 'مراجعات وتوصيات', Reviews.unread(t.id)]);
+    if (featureOn('announcements')) tabs.push(['ann', 'fa-bell-concierge', 'إعلانات الإدارة', annNew]);
+    tabs.push(['pub', 'fa-arrow-up-right-from-square', 'صفحتي العامة'], ['guide', 'fa-compass', 'دليل المدرب']);
+    if (this.tab === 'pub' || !tabs.some(x => x[0] === this.tab)) this.tab = 'guide';
     return `<div class="wrap dash">
       <aside class="side">
         <div class="who">${Card.avatar(t, 'av')}<div class="grow"><b>${esc(t.name)}</b><small class="num">${esc(t.code)}</small></div><button type="button" class="bell" id="bell" title="الإشعارات" aria-label="الإشعارات"><i class="fa-solid fa-bell"></i>${fresh + bcNew + Broadcast.noticesNew(t.id) ? `<span class="bdg num">${fresh + bcNew + Broadcast.noticesNew(t.id)}</span>` : ''}</button></div>
-        ${tabs.map(([k, i, l, b, lock]) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}${lock ? ' locked' : ''}"><i class="fa-solid ${i}"></i>${l}${lock ? '<i class="fa-solid fa-lock tl-l"></i>' : b ? `<span class="badge num">${b}</span>` : ''}</button>`).join('')}
+        ${tabs.map(([k, i, l, b, lock]) => (k === 'pub' ? `<button data-go="#/t/${esc(encodeURIComponent(t.slug || t.id))}"><i class="fa-solid ${i}"></i>${l}</button>`
+          : `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}${lock ? ' locked' : ''}"><i class="fa-solid ${i}"></i>${l}${lock ? '<i class="fa-solid fa-lock tl-l"></i>' : b ? `<span class="badge num">${b}</span>` : ''}</button>`)).join('')}
         <hr style="border:0;border-top:1px solid rgba(255,255,255,.08)">
-        <button data-go="#/t/${esc(encodeURIComponent(t.slug || t.id))}"><i class="fa-solid fa-arrow-up-right-from-square"></i>صفحتي العامة</button>
         ${Push.available() ? `<button data-push><i class="fa-solid ${Push.state() === 'on' ? 'fa-bell' : 'fa-bell-slash'}"></i>${Push.state() === 'on' ? 'إشعارات الجوال: مفعّلة' : 'تفعيل إشعارات الجوال'}</button>` : ''}
         <button data-out><i class="fa-solid fa-right-from-bracket"></i>خروج</button>
       </aside>
@@ -35,7 +37,7 @@ Pages.me = {
   },
   mount(root) {
     const s = Auth.current();
-    $$('[data-tab]', root).forEach(b => b.onclick = () => { if (b.dataset.tab === 'blog') { window.open(new URL('blog/', location.href.split('#')[0]).href, '_blank', 'noopener'); return; } this.tab = b.dataset.tab; App.render(); });
+    $$('[data-tab]', root).forEach(b => b.onclick = () => { this.tab = b.dataset.tab; App.render(); });
     $$('[data-go]', root).forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
     $('[data-out]', root) && ($('[data-out]', root).onclick = () => Auth.logout());
     $('[data-push]', root) && ($('[data-push]', root).onclick = async () => {
@@ -49,13 +51,13 @@ Pages.me = {
     // تنبيه بالطلبات الجديدة مرة واحدة في الجلسة
     const fresh = Store.list('leads').filter(l => l.trainerId === t.id && l.status === 'new').length;
     try { if (fresh && sessionStorage.getItem('st-leads-seen') !== String(fresh)) { sessionStorage.setItem('st-leads-seen', String(fresh)); toast(`لديك ${fresh} ${fresh === 1 ? 'طلب تواصل جديد' : 'طلبات تواصل جديدة'} من جهات تدريبية`); } } catch { /* ignore */ }
-    const go = k => { this.tab = k; App.render(); };
+    const go = k => { if (k === 'leads' || k === 'bc') { this.rq = k; this.tab = 'req'; } else this.tab = k; App.render(); };
     $('#bell', root) && ($('#bell', root).onclick = () => Broadcast.notifications(t, go));
     if (Trial.locked(t) && Trial.isTab(this.tab)) Trial.page(main, t, this.tab);
-    else ({ guide: Guide.portal, home: portalHome, edit: portalEdit, leads: portalLeads, bc: Broadcast.tab, news: News.tab, rv: Reviews.tab, vid: Videos.tab, ann: News.annTab, opps: Opps.tab })[this.tab](main, t);
+    else ({ guide: Guide.portal, home: portalHome, edit: portalEdit, req: portalReq, news: News.tab, rv: Reviews.tab, vid: Videos.tab, ann: News.annTab, opps: Opps.tab })[this.tab](main, t);
     if (this.tab === 'home') completeness(main, t, go);
     if (this.tab !== 'ann') News.annPopup(t, go);
-    if (this.tab !== 'bc') Broadcast.popup(t, go);
+    if (!(this.tab === 'req' && this.rq === 'bc')) Broadcast.popup(t, go);
   },
   // لا نعيد رسم نموذج التعديل أثناء الكتابة
   get static() { return this.tab === 'edit'; }
@@ -203,6 +205,17 @@ function portalEdit(main, t) {
     Security.track('edit', 'بيانات البطاقة');
     toast('تم حفظ بطاقتك');
   };
+}
+
+// «طلبات وفرص التدريب»: زرّان داخل صفحة واحدة، «موجهة لك» (الافتراضي) و«إعلانات عامة»
+function portalReq(main, t) {
+  const P = Pages.me, leads = Store.list('leads').filter(l => l.trainerId === t.id && l.status === 'new').length, ads = Broadcast.unread(t.id).length + Opps.unreadAds(t.id).length;
+  if (P.rq !== 'bc') P.rq = 'leads';
+  main.innerHTML = `<div class="dash-h"><h2>طلبات وفرص التدريب</h2><span class="muted small">طلبات الجهات الموجهة إليك، وإعلانات الفرص العامة</span></div>
+    <div class="chips rq-chips" style="margin-bottom:14px"><button type="button" class="chip ${P.rq === 'leads' ? 'on' : ''}" data-rq="leads"><i class="fa-solid fa-inbox"></i> موجهة لك${leads ? ` <small class="num">(${leads})</small>` : ''}</button><button type="button" class="chip ${P.rq === 'bc' ? 'on' : ''}" data-rq="bc"><i class="fa-solid fa-bullhorn"></i> إعلانات عامة${ads ? ` <small class="num">(${ads})</small>` : ''}</button></div>
+    <div class="rq-body" id="rq-body"></div>`;
+  $$('[data-rq]', main).forEach(b => b.onclick = () => { P.rq = b.dataset.rq; App.render(); });
+  (P.rq === 'bc' ? Broadcast.tab : portalLeads)($('#rq-body', main), t);
 }
 
 function portalLeads(main, t) {
