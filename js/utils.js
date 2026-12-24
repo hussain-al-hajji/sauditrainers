@@ -4,6 +4,19 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nl2br = s => esc(s).replace(/\n/g, '<br>');
+/* نص إعلان بروابط قابلة للضغط: الروابط (https، ومنها wa.me وروابط النماذج) والبريد وجوالات السعودية تتحول إلى روابط، والباقي يُهرَّب كما هو (آمن من XSS) ويحافظ على الأسطر */
+const linkify = s => {
+  s = String(s == null ? '' : s); let out = '', i = 0, m;
+  const re = /(https?:\/\/[^\s<>"'«»]+)|([A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)|((?<![\w+])(?:\+?966|00966|0)5\d{8}(?!\d))/g;
+  while ((m = re.exec(s))) {
+    out += esc(s.slice(i, m.index)); let tok = m[0], tail = '';
+    if (m[1]) { const t = tok.match(/[.,;:!?)\]}،؛]+$/); if (t) { tail = t[0]; tok = tok.slice(0, -tail.length); } }
+    const href = m[1] ? tok : m[2] ? 'mailto:' + tok : 'tel:' + tok.replace(/^00/, '+');
+    out += `<a href="${esc(href)}"${m[1] ? ' target="_blank" rel="noopener nofollow"' : ''} dir="ltr" class="in-link">${esc(tok)}</a>${esc(tail)}`;
+    i = m.index + m[0].length;
+  }
+  return (out + esc(s.slice(i))).replace(/\n/g, '<br>');
+};
 const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
 // المزايا: كل سطر «العنوان | الوصف» (الوصف اختياري)
 const benefitList = s => lines(s).map(l => { const i = l.indexOf('|'); return i < 0 ? { t: l, d: '' } : { t: l.slice(0, i).trim(), d: l.slice(i + 1).trim() }; });

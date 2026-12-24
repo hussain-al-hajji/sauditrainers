@@ -93,9 +93,15 @@ const App = (() => {
     if (dataHooks.length) { dataHooks.forEach(fn => { try { fn(); } catch (e) { console.error(e); } }); return; }
     if (Pages[page]?.static) return;
     const a = document.activeElement;
-    if ((a && $('#view')?.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || $('.modal-back')) { dirty = true; return; }
+    if ((a && $('#view')?.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || $('.modal-back') || selecting()) { dirty = true; return; }
     render();
   }, 150);
+  // أثناء تحديد نص (أو بعده قبل النسخ) لا نعيد رسم الصفحة، وإلا اختفى التحديد وتعذّر النسخ؛ تُستأنف إعادة الرسم فور إلغاء التحديد
+  let pressing = false;
+  const selecting = () => { if (pressing) return true; const s = getSelection(); return !!(s && !s.isCollapsed && String(s).trim() && $('#view')?.contains(s.anchorNode)); };
+  document.addEventListener('mousedown', e => { pressing = !!e.target.closest('#view') && !e.target.closest('button, a, input, select, textarea, label'); }, true);
+  document.addEventListener('mouseup', () => { setTimeout(() => { pressing = false; }, 0); }, true);
+  document.addEventListener('selectionchange', debounce(() => { if (dirty && !selecting() && !$('.modal-back')) refresh(); }, 500));
   document.addEventListener('focusout', () => setTimeout(() => { if (dirty && !$('.modal-back')) refresh(); }, 50));
   new MutationObserver(() => { if (dirty && !$('.modal-back')) refresh(); }).observe(document.body, { childList: true });
 

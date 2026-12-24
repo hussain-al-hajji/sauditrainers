@@ -59,10 +59,10 @@ const Opps = (() => {
     return `<div class="lead opp ${fresh ? 'new' : ''} ${closed ? 'closed' : ''}"><span class="ic"><i class="fa-solid ${k[1]}"></i></span>
       <div><b>${esc(o.title)}</b> ${tag}<span class="pill ${o.kind === 'tender' ? 'gold' : ''}">${k[0]}</span> ${fresh ? '<span class="pill ok">جديد</span>' : ''}${closed ? ' <span class="pill gray">انتهى الموعد</span>' : ''}
         <div class="small muted">${o.org ? `${esc(o.org)} · ` : ''}${esc(o.site || host(o.url) || '')}${o.site || o.url ? ' · ' : ''}<span title="تاريخ النشر في المنصة"><i class="fa-regular fa-calendar"></i> نُشرت في ${fmtDate(o.ts)} (${ago(o.ts)})</span>${o.deadline ? ` · آخر موعد: <b>${fmtDate(o.deadline)}</b>` : ''}</div>
-        ${o.desc ? `<p>${nl2br(o.desc)}</p>` : ''}
+        ${o.desc ? `<p>${linkify(o.desc)}</p>` : ''}
         ${u ? `<a class="nlink" href="${esc(u)}" target="_blank" rel="noopener nofollow">${/^https:\/\//.test(o.img || '') ? `<span class="nl-img"><img src="${esc(o.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('.nlink').classList.add('noimg');this.parentNode.remove()"></span>` : '<span class="nl-img ph"><i class="fa-solid fa-link"></i></span>'}<span class="nl-t"><b>${esc(o.lt || o.title)}</b>${o.ld ? `<small>${esc(o.ld)}</small>` : ''}<em dir="ltr">${esc(host(o.url))}</em></span></a>` : ''}
         <div class="small">${o.spec ? `<span class="pill">${esc(specName(o.spec))}</span> ` : ''}${o.region ? `<span class="pill">${esc(regionName(o.region))}</span>` : ''}</div>
-        ${o.note ? `<p class="small"><i class="fa-solid fa-circle-info"></i> <b>ملاحظة الإدارة:</b> ${nl2br(o.note)}</p>` : ''}</div>
+        ${o.note ? `<p class="small"><i class="fa-solid fa-circle-info"></i> <b>ملاحظة الإدارة:</b> ${linkify(o.note)}</p>` : ''}</div>
       <div class="acts" style="flex-direction:column">${u ? `<a class="btn sm primary" href="${esc(u)}" target="_blank" rel="noopener nofollow"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح الأصل</a>` : ''}${/^\d{10,15}$/.test(o.wa || '') ? `<a class="btn sm" style="background:#25D366;color:#fff;border-color:#25D366" href="https://wa.me/${o.wa}" target="_blank" rel="noopener" title="تواصل عبر واتساب"><i class="fa-brands fa-whatsapp"></i> واتساب</a>` : ''}${/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email || '') ? `<a class="btn sm" href="mailto:${esc(o.email)}" title="مراسلة بالبريد"><i class="fa-solid fa-envelope"></i> بريد</a>` : ''}</div></div>`;
   }
   // «وظائف التدريب»: الوظائف المجلوبة آلياً فقط (الفرص العامة والإعلانات صارت في تبويب «طلبات عامة»)
@@ -91,7 +91,7 @@ const Opps = (() => {
     return `<div class="lead opp ${fresh ? 'new' : ''}"><span class="ic"><i class="fa-solid fa-briefcase"></i></span>
       <div><b>${esc(j.title)}</b> ${fresh ? '<span class="pill ok">جديد</span>' : ''}${j.sched ? ` <span class="pill">${esc(j.sched)}</span>` : ''}
         <div class="small muted">${j.org ? `${esc(j.org)} · ` : ''}${j.loc ? `${esc(j.loc)} · ` : ''}${j.site ? `${esc(j.site)} · ` : ''}<span title="تاريخ الإضافة في المنصة"><i class="fa-regular fa-calendar"></i> أُضيفت ${fmtDate(j.ts)} (${ago(j.ts)})</span> · <span title="تُمسح من الصفحة بعد 45 يوماً من إضافتها"><i class="fa-solid fa-hourglass-half"></i> تبقى ${Math.max(0, Math.ceil((j.ts + JOB_DAYS * 864e5 - Date.now()) / 864e5))} يوماً</span>${j.posted ? ` · نُشرت: ${esc(j.posted)}` : ''}</div>
-        ${j.desc ? `<p>${esc(String(j.desc).slice(0, 280))}${String(j.desc).length > 280 ? '…' : ''}</p>` : ''}</div>
+        ${j.desc ? `<p>${linkify(String(j.desc).slice(0, 280).replace(/https?:\/\/\S*$/, ''))}${String(j.desc).length > 280 ? '…' : ''}</p>` : ''}</div>
       <div class="acts" style="flex-direction:column">${u ? `<a class="btn sm primary" href="${esc(u)}" target="_blank" rel="noopener nofollow"><i class="fa-solid fa-arrow-up-right-from-square"></i> فتح الوظيفة</a>` : ''}</div></div>`;
   }
 

@@ -1595,3 +1595,7 @@ body.tl-walled { overflow: hidden; }
 /* عدد الجديد: شارة حمراء على الزاوية العليا من الزر (تختفي إذا كان صفراً) */
 .rq-chips .chip { position: relative; }
 .rq-chips .rq-bdg { position: absolute; top: -9px; inset-inline-start: -7px; min-width: 28px; height: 28px; padding: 0 8px; display: grid; place-content: center; border-radius: 999px; background: #E5322D; color: #fff; font-size: .92rem; font-weight: 800; line-height: 1; border: 3px solid var(--bg, #f7faf3); box-shadow: 0 4px 10px -3px rgba(229, 50, 45, .7); }
+/* نصوص الإعلانات والطلبات: قابلة للتحديد والنسخ، وروابطها قابلة للضغط */
+.lead, .lead * { -webkit-user-select: text; user-select: text; }
+.lead p a.in-link, .lead .small a.in-link { color: var(--g700, #1f6b43); font-weight: 700; text-decoration: underline; word-break: break-all; unicode-bidi: plaintext; }
+.lead p { overflow-wrap: anywhere; }

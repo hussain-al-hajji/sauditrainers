@@ -226,7 +226,7 @@ function portalLeads(main, t) {
       <div><b>${esc(l.org)}</b> <span class="pill ${l.status === 'new' ? 'gold' : 'gray'}">${l.status === 'new' ? 'جديد' : 'تم التواصل'}</span><br>
         <small class="muted">${esc(l.person)} · ${ago(l.ts)}</small>
         <p><b>الموضوع:</b> ${esc(l.topic)}${l.lang ? ` · <b>اللغة:</b> ${esc(trainLang(l.lang))}` : ''}${l.when ? ` · <b>الموعد:</b> ${esc(l.when)}` : ''}${l.mode ? ` · ${esc(leadModeName(l.mode))}` : ''}</p>
-        ${l.msg ? `<p>${nl2br(l.msg)}</p>` : ''}
+        ${l.msg ? `<p>${linkify(l.msg)}</p>` : ''}
       </div>
       <div class="acts" style="flex-direction:column">
         <a class="btn sm primary" target="_blank" rel="noopener" href="${esc(waLink(l.phone, `السلام عليكم ${l.person}، معك ${t.name} بخصوص طلبكم عبر منصة مدرّبون سعوديّون: ${l.topic}`))}"><i class="fa-brands fa-whatsapp"></i> تواصل</a>
