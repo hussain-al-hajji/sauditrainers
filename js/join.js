@@ -95,6 +95,18 @@ Pages.join = {
       if (Object.keys(d.extra).length) rec.extra = d.extra;
       if (!rec.noPhoto) delete rec.noPhoto;
       $('#wn', root).disabled = true; $('#wn', root).innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جارٍ الإرسال';
+      // منع تكرار التسجيل: البريد أو الجوال محجوز لطلب أو حساب سابق
+      const dup = await RegIndex.clash(rec);
+      if (dup.any) {
+        $('#wn', root).disabled = false; $('#wn', root).innerHTML = '<i class="fa-solid fa-paper-plane"></i> إرسال الطلب';
+        const what = dup.email && dup.phone ? 'البريد الإلكتروني ورقم الجوال مسجّلان' : dup.email ? 'البريد الإلكتروني مسجّل' : 'رقم الجوال مسجّل';
+        const wa = window.ST_CONFIG.platformWhatsapp;
+        modal(`<h3><i class="fa-solid fa-circle-exclamation"></i> لا يمكن تكرار التسجيل</h3>
+          <p>${what} مسبقاً في المنصة، ولا يُقبل أكثر من طلب أو حساب للشخص نفسه.</p>
+          <p class="muted small">إن كان لديك طلب سابق فتابع حالته، وإن كان لديك حساب فادخل برمز الدخول المرسل إليك. وإن كنت ترى أن في الأمر خطأً فتواصل مع إدارة المنصة.</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn primary" href="#/status" data-close>متابعة طلب سابق</a><a class="btn" href="#/login" data-close>دخول المدربين</a>${wa ? `<a class="btn gold" target="_blank" rel="noopener" href="${esc(waLink(wa, 'السلام عليكم، ظهرت لي رسالة أن بريدي أو جوالي مسجّل مسبقاً في المنصة.'))}"><i class="fa-brands fa-whatsapp"></i> تواصل مع الإدارة</a>` : ''}</div>`);
+        return;
+      }
       // لا يُعرض نجاح إلا بعد أن يؤكد الخادم الحفظ
       if (!await Store.setConfirmed(`applications/${id}`, rec)) {
         $('#wn', root).disabled = false; $('#wn', root).innerHTML = '<i class="fa-solid fa-paper-plane"></i> إعادة إرسال الطلب';
@@ -102,6 +114,7 @@ Pages.join = {
         return;
       }
       await Store.setConfirmed(`appStatus/${id}`, { status: 'new', ts: Store.now() });
+      RegIndex.claim(rec, id);   // حجز بصمة البريد والجوال لهذا الطلب
       Automation.notify('application', id); Analytics.event('join', { day: 'joins' });
       try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
       $('.wiz-main', root).innerHTML = `<div class="done-card">

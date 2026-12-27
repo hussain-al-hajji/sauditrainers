@@ -89,7 +89,7 @@ Pages.admin = {
         Store.set('settings/footerTerms', true);
       }
     } catch { /* ignore */ }
-    MonthStats.start();
+    MonthStats.start(); setTimeout(() => RegIndex.sync(), 6000);   // تكميل فهرس منع التكرار من الطلبات والحسابات القائمة
     $$('[data-menu-edit]', root).forEach(b => b.onclick = () => { this.menuEdit = !this.menuEdit; this.wireMenu(root); });
     $('[data-out]', root).onclick = () => Auth.logout();
     // إشعارات جوال الإدارة: زر تفعيل/إيقاف على هذا الجهاز، ودعوة تلقائية عند أول دخول
@@ -340,8 +340,12 @@ function appDetail(a) {
     copyText(Tpl.wa(b.dataset.wacp === 'initial' ? 'initial' : 'final', { a: cur, t: trainer, secret }), 'تم نسخ نص الواتساب بكامل رموزه');
   });
   m.$('#del').onclick = async () => {
-    if (!await confirmBox('حذف هذا الطلب نهائياً؟', { ok: 'حذف', danger: true })) return;
-    Store.remove(`applications/${a.id}`); Store.remove(`appStatus/${a.id}`); Security.log('حذف طلب', a.name); m.close();
+    const cur = Store.get(`applications/${a.id}`) || a, tr = cur.trainerId ? Store.get(`trainers/${cur.trainerId}`) : null, withAcc = !!tr && !isFinalAccount(cur, tr);
+    const msg = withAcc ? `حذف هذا الطلب نهائياً <b>مع حساب المدرب الذي أُنشئ له</b> (${esc(tr.name)} · ${esc(tr.code || '')})؟ لم يصل مرحلة التأكيد النهائي والاشتراك، فيُحذف حسابه وبطاقته ورمز دخوله معه.`
+      : tr ? `حذف الطلب فقط؟ حساب ${esc(tr.name)} مفعّل بالاشتراك الكامل ولن يُحذف (احذفه من تبويب المدربين إن أردت).` : 'حذف هذا الطلب نهائياً؟';
+    if (!await confirmBox(msg, { ok: 'حذف', danger: true })) return;
+    if (withAcc) await purgeTrainer(tr);
+    purgeApplication(cur); Security.log(withAcc ? 'حذف طلب مع حسابه' : 'حذف طلب', a.name); m.close();
   };
 }
 
@@ -455,6 +459,16 @@ function aTrainers(main) {
 
 // الحقول الإلزامية في نموذج الإضافة من الإدارة (نفس إلزامية تعديل المدرب لبطاقته)
 const ADMIN_REQUIRED = ['name', 'gender', 'region', 'phone', 'email', 'title', 'specs', 'bio', 'modes', 'langs'];
+/* حذف الحسابات والطلبات: ما لم يصل التأكيد النهائي والاشتراك يُحذف الطلب والحساب معاً (أيهما حُذف حذف الآخر) */
+const applicationOf = t => Store.list('applications').find(a => a && (a.trainerId === t.id || (t.appId && a.id === t.appId))) || null;
+const isFinalAccount = (a, t) => (a && a.status === 'published') || (!!t && Trial.plan(t) === 'full');
+async function purgeTrainer(t) {
+  await Security.deleteTrainerAccount(t);
+  ['trainers', 'private', 'notes', 'secrets/codes', 'stats/views', 'stats/clicks', 'activity', 'notices'].forEach(p => Store.remove(`${p}/${t.id}`));
+  Object.entries(Store.get('slugs') || {}).forEach(([sl, v]) => { if (v === t.id) Store.remove(`slugs/${sl}`); });
+}
+function purgeApplication(a) { RegIndex.release({ email: a.email, phone: a.phone }, a.id); Store.remove(`applications/${a.id}`); Store.remove(`appStatus/${a.id}`); }
+
 function trainerEditor(t) {
   const isNew = !t;
   t = t || { status: 'active', theme: 'brand', langs: 'العربية' };
@@ -463,23 +477,27 @@ function trainerEditor(t) {
   const values = { ...t, phone: priv.phone || '', email: priv.email || '', extra: { ...(priv.extra || {}), ...(t.extra || {}) } };
   const m = modal(`<h3><i class="fa-solid fa-id-card"></i> ${isNew ? 'إضافة مدرب' : 'تعديل ' + esc(t.name)}</h3>
     <p class="muted small">حقول هذا النموذج تُعدَّل من تبويب «النماذج». بيانات التواصل لا تظهر في المنصة.</p>
+    ${isNew ? '' : `<div class="banner warn" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><i class="fa-solid fa-trash"></i> حذف هذا الحساب نهائياً${(() => { const ap = applicationOf(t); return ap && !isFinalAccount(ap, t) ? ' (مع طلب التسجيل الذي أُنشئ منه، لأنه لم يصل مرحلة الاشتراك)' : ''; })()}</span><button type="button" class="btn sm" data-dl style="background:var(--bad);color:#fff;border-color:transparent"><i class="fa-solid fa-trash"></i> حذف الحساب</button></div>`}
     <div class="editor"><form id="te" autocomplete="off" novalidate style="display:grid;gap:16px">
       ${steps.map(s => `<h4 class="form-sec"><i class="fa-solid ${esc(s.icon || 'fa-circle')}"></i> ${esc(s.title)}</h4>${FormKit.stepHTML(s, values, ADMIN_REQUIRED)}`).join('')}
       <h4 class="form-sec"><i class="fa-solid fa-sliders"></i> النشر</h4>
       ${field('الحالة', `<select name="status">${opt('active', 'منشور', t.status)}${opt('hidden', 'مخفي', t.status)}</select>`)}
       ${field('رسالة للمدرب تظهر في لوحته', `<textarea name="note" maxlength="600" style="min-height:70px">${esc(Store.get(`notes/${t.id}`)?.text || '')}</textarea>`)}
-      <div class="row between"><div>${isNew ? '' : '<button type="button" class="btn ghost" id="dl" style="color:var(--bad)"><i class="fa-solid fa-trash"></i> حذف المدرب</button>'}</div><button class="btn primary lg">حفظ</button></div>
+      <div class="row between"><div>${isNew ? '' : '<button type="button" class="btn ghost" data-dl style="color:var(--bad)"><i class="fa-solid fa-trash"></i> حذف المدرب</button>'}</div><button class="btn primary lg">حفظ</button></div>
     </form><div class="preview" id="pvw"></div></div>`, { wide: true });
   const form = m.$('#te');
   const preview = () => previewCard(m.$('#pvw'), { ...FormKit.read(form), code: t.code });
   if (!isNew) form.dataset.tid = t.id;
   FormKit.wire(form, preview);
   preview();
-  m.$('#dl') && (m.$('#dl').onclick = async () => {
-    if (!await confirmBox(`حذف <b>${esc(t.name)}</b> نهائياً مع حساب دخوله؟`, { ok: 'حذف', danger: true })) return;
-    await Security.deleteTrainerAccount(t);
-    ['trainers', 'private', 'notes', 'secrets/codes', 'stats/views', 'stats/clicks', 'activity'].forEach(p => Store.remove(`${p}/${t.id}`)); Object.entries(Store.get('slugs') || {}).forEach(([sl, v]) => { if (v === t.id) Store.remove(`slugs/${sl}`); });
-    Security.log('حذف مدرب', t.name); m.close();
+  m.el.querySelectorAll('[data-dl]').forEach(btn => btn.onclick = async () => {
+    const app = applicationOf(t), withApp = !!app && !isFinalAccount(app, t);
+    const msg = withApp ? `حذف <b>${esc(t.name)}</b> نهائياً مع حساب دخوله <b>ومع طلب التسجيل</b> الذي أُنشئ منه؟ لم يصل مرحلة التأكيد النهائي والاشتراك، فيُحذف الاثنان معاً.`
+      : `حذف <b>${esc(t.name)}</b> نهائياً مع حساب دخوله؟${app ? ' (حسابه مفعّل بالاشتراك الكامل، فيبقى طلب تسجيله محفوظاً)' : ''}`;
+    if (!await confirmBox(msg, { ok: 'حذف', danger: true })) return;
+    await purgeTrainer(t);
+    if (withApp) purgeApplication(app); else RegIndex.release({ email: (Store.get(`private/${t.id}`) || {}).email, phone: (Store.get(`private/${t.id}`) || {}).phone }, t.appId || t.id);
+    Security.log(withApp ? 'حذف مدرب مع طلبه' : 'حذف مدرب', t.name); m.close();
   });
   form.onsubmit = async e => {
     e.preventDefault();

@@ -448,3 +448,30 @@ const MailOpt = (() => {
   const has = (e, s) => !!norm(e) && (s || set()).has(hash(e));
   return { hash, has, set, norm };
 })();
+
+/* منع تكرار التسجيل: بصمة البريد والجوال تُحجز في regIndex عند إرسال الطلب، ويتحقق منها نموذج التسجيل قبل الإرسال.
+ * البريد يُطبَّع (حروف صغيرة، وحذف +tag، ونقاط Gmail)، والجوال إلى صيغة 9665xxxxxxxx. الإدارة تُكمل الفهرس من الطلبات والحسابات القائمة وتحرّر المحجوز عند حذفها. */
+const RegIndex = (() => {
+  const normEmail = e => { e = String(e || '').trim().toLowerCase(); const m = e.match(/^([^@+]+)(?:\+[^@]*)?@(.+)$/); if (!m) return e; let [, u, d] = m; if (d === 'googlemail.com') d = 'gmail.com'; if (d === 'gmail.com') u = u.replace(/\./g, ''); return `${u}@${d}`; };
+  const keyE = e => { const n = normEmail(e); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(n) ? `e_${MailOpt.hash('e:' + n)}` : ''; };
+  const keyP = p => { const d = phoneDigits(p); return /^9665\d{8}$/.test(d) ? `p_${MailOpt.hash('p:' + d)}` : ''; };
+  const keys = ({ email, phone } = {}) => [keyE(email), keyP(phone)].filter(Boolean);
+  // هل البريد أو الجوال محجوز مسبقاً؟ (قراءة مفتاح بعينه؛ عند تعذّر القراءة لا نمنع)
+  async function clash({ email, phone } = {}) {
+    const read = async k => { if (!k) return false; try { return !!(await Store.readOnce(`regIndex/${k}`)); } catch { return false; } };
+    const [e, p] = await Promise.all([read(keyE(email)), read(keyP(phone))]);
+    return { email: e, phone: p, any: e || p };
+  }
+  const claim = (rec, owner) => Promise.all(keys(rec).map(k => Store.setConfirmed(`regIndex/${k}`, { ts: Date.now(), o: String(owner).slice(0, 40) }).catch(() => false)));
+  // للإدارة: يحرّر ما حجزه هذا المالك فقط (لا يحرّر بصمة يملكها طلب آخر)
+  const release = (rec, owner) => keys(rec).forEach(k => { const cur = Store.get(`regIndex/${k}`); if (cur && cur.o === owner) Store.remove(`regIndex/${k}`); });
+  // للإدارة: تكملة الفهرس من الطلبات والمدربين القائمين (مرة في الجلسة): من سبق حجز بصمته يبقى مالكها
+  let synced = false;
+  function sync() {
+    if (synced || !Store.list('trainers').length) return; synced = true;
+    const have = Store.get('regIndex') || {}, add = (rec, owner) => keys(rec).forEach(k => { if (!have[k]) { have[k] = { ts: Date.now(), o: owner }; Store.set(`regIndex/${k}`, have[k]); } });
+    Store.list('applications').forEach(a => a && a.id && add({ email: a.email, phone: a.phone }, a.id));
+    Store.list('trainers').forEach(t => { const p = Store.get(`private/${t.id}`) || {}; add({ email: p.email, phone: p.phone }, t.appId || t.id); });
+  }
+  return { keys, clash, claim, release, sync, normEmail };
+})();
