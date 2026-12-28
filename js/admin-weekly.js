@@ -276,7 +276,6 @@ ${siteBase()}#/join
   const dailyNorm = x => String(x || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   const dailyExcluded = (t, email, list) => list.some(l => { l = dailyNorm(l); return l && (l.includes('@') ? l === email : (dailyNorm(t.name).includes(l) || dailyNorm(t.code) === l || dailyNorm(t.id) === l)); });
   const dailyEmails = (audience = 'open') => { const oo = MailOpt.set(), ex = String((window.__dailyUI && window.__dailyUI.exclude != null ? window.__dailyUI.exclude : dailyGet().exclude) || '').split('\n').filter(x => x.trim()); return [...new Set(Store.list('trainers').filter(t => t && t.status === 'active' && (audience === 'expired' ? Trial.plan(t) === 'expired' : Trial.plan(t) !== 'expired')).map(t => { const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !dailyExcluded(t, e, ex) && !MailOpt.has(e, oo) ? e : ''; }).filter(Boolean))]; };
-  const DAILY_ADS_MAX = 8;   // أقصى عدد فرص عامة تُعرض تفصيلاً في الرسالة، والباقي يُحال إلى الحساب
   function buildDaily({ subject, intro, outro }, kind = 'opps') {   // kind: opps (الفرص + الإحصاءات) | stats (الإحصاءات فقط)
     const base = siteBase(), c = dailyCounts(), blocks = [], date = dayLong(c.now), wa = (Data.content().contact || {}).whatsapp || window.ST_CONFIG.platformWhatsapp || '';
     const sub = x => String(x || '').replace(/\{date\}/g, date);
@@ -293,27 +292,25 @@ ${siteBase()}#/join
     const adsToday = Opps.approved().filter(o => (o.ts || 0) >= c.t0 && (o.ts || 0) <= c.now + 6e4), plainTxt = x => String(x || '').replace(/\*\*|\[\[|\]\]/g, '').replace(/\s*\n\s*/g, '\n').trim();
     if (adsToday.length) {
       blocks.push({ t: 'h', text: `📢 فرص تدريب عامة نشرتها الإدارة اليوم (${num(adsToday.length)})`, align: 'start' });
-      adsToday.slice(0, DAILY_ADS_MAX).forEach(o => {
+      adsToday.forEach(o => {
         const u = safeUrl(o.url), d = plainTxt(o.desc), wa = /^\d{10,15}$/.test(o.wa || '') ? `https://wa.me/${o.wa}` : '';
         blocks.push({ t: 'box', text: [`**${plainTxt(o.title)}**${o.kind === 'tender' ? ' [[منافسة حكومية]]' : ''}`,
           [o.org, o.deadline ? `آخر موعد: **${dayShort(o.deadline)}**` : ''].filter(Boolean).join(' · '),
-          d ? d.slice(0, 450) + (d.length > 450 ? '…' : '') : '',
+          d,
           [u ? `[فتح الإعلان الأصلي](${u})` : '', wa ? `[واتساب](${wa})` : '', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email || '') ? `[${o.email}](mailto:${o.email})` : ''].filter(Boolean).join('  ·  ')].filter(Boolean).join('\n') });
       });
-      if (adsToday.length > DAILY_ADS_MAX) blocks.push({ t: 'p', text: `و**${num(adsToday.length - DAILY_ADS_MAX)}** إعلانات أخرى منشورة اليوم تجدها في حسابك ضمن «طلبات وفرص التدريب».`, align: 'start' });
     }
     // طلبات الجهات («اطلب مدرباً») التي أعادت الإدارة توجيهها لكل المدربين اليوم؛ بيانات تواصل الجهة لا تظهر إلا إن اختارت الإدارة إظهارها عند التوجيه
     const reqToday = Store.list('broadcasts').filter(b => b && b.topic && (b.ts || 0) >= c.t0 && (b.ts || 0) <= c.now + 6e4).sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (reqToday.length) {
       blocks.push({ t: 'h', text: `📥 طلبات تدريب من الجهات اليوم (${num(reqToday.length)})`, align: 'start' });
-      reqToday.slice(0, DAILY_ADS_MAX).forEach(b => {
+      reqToday.forEach(b => {
         const hasC = b.contact && (b.phone || b.email || b.person), wa = hasC && b.phone ? waLink(b.phone, `السلام عليكم ${b.person || ''}، معك مدرب من منصة مدرّبون سعوديّون بخصوص طلبكم: ${b.topic}`) : '';
         blocks.push({ t: 'box', text: [`**${plainTxt(b.org) || 'جهة تدريبية'}**`, `**الموضوع:** ${plainTxt(b.topic)}`,
           [b.spec ? `**التخصص:** ${specName(b.spec)}` : '', b.region ? `**المنطقة:** ${regionName(b.region)}` : '', b.size ? `**${plainTxt(b.size)}** متدرب` : '', b.lang ? `**اللغة:** ${trainLang(b.lang)}` : '', b.when ? `**الموعد:** ${plainTxt(b.when)}` : ''].filter(Boolean).join(' · '),
-          b.msg ? plainTxt(b.msg).slice(0, 400) : '', b.note ? `ملاحظة الإدارة: ${plainTxt(b.note).slice(0, 200)}` : '',
+          b.msg ? plainTxt(b.msg) : '', b.note ? `ملاحظة الإدارة: ${plainTxt(b.note)}` : '',
           hasC ? `للتواصل: ${[plainTxt(b.person), b.phone ? plainTxt(b.phone) : '', b.email ? plainTxt(b.email) : ''].filter(Boolean).join(' · ')}${wa ? `  ·  [واتساب](${wa})` : ''}` : 'للترشح لهذا الطلب افتح حسابك أو تواصل مع إدارة المنصة.'].filter(Boolean).join('\n') });
       });
-      if (reqToday.length > DAILY_ADS_MAX) blocks.push({ t: 'p', text: `و**${num(reqToday.length - DAILY_ADS_MAX)}** طلبات أخرى وصلت اليوم تجدها في حسابك ضمن «طلبات وفرص التدريب».`, align: 'start' });
     }
     }
     blocks.push({ t: 'h', text: '💼 وظائف التدريب المنشورة', align: 'start' });
