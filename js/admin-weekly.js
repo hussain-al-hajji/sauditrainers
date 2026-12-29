@@ -275,8 +275,8 @@ ${siteBase()}#/join
   const dayShort = ts => new Date(ts).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Asia/Riyadh' });
   const dailyNorm = x => String(x || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   const dailyExcluded = (t, email, list) => list.some(l => { l = dailyNorm(l); return l && (l.includes('@') ? l === email : (dailyNorm(t.name).includes(l) || dailyNorm(t.code) === l || dailyNorm(t.id) === l)); });
-  const dailyEmails = (audience = 'open') => { const oo = MailOpt.set(), ex = String((window.__dailyUI && window.__dailyUI.exclude != null ? window.__dailyUI.exclude : dailyGet().exclude) || '').split('\n').filter(x => x.trim()); return [...new Set(Store.list('trainers').filter(t => t && t.status === 'active' && (audience === 'expired' ? Trial.plan(t) === 'expired' : Trial.plan(t) !== 'expired')).map(t => { const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !dailyExcluded(t, e, ex) && !MailOpt.has(e, oo) ? e : ''; }).filter(Boolean))]; };
-  function buildDaily({ subject, intro, outro }, kind = 'opps') {   // kind: opps (الفرص + الإحصاءات) | stats (الإحصاءات فقط)
+  const dailyEmails = () => { const oo = MailOpt.set(), ex = String((window.__dailyUI && window.__dailyUI.exclude != null ? window.__dailyUI.exclude : dailyGet().exclude) || '').split('\n').filter(x => x.trim()); return [...new Set(Store.list('trainers').filter(t => t && t.status === 'active').map(t => { const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !dailyExcluded(t, e, ex) && !MailOpt.has(e, oo) ? e : ''; }).filter(Boolean))]; };
+  function buildDaily({ subject, intro, outro }) {
     const base = siteBase(), c = dailyCounts(), blocks = [], date = dayLong(c.now), wa = (Data.content().contact || {}).whatsapp || window.ST_CONFIG.platformWhatsapp || '';
     const sub = x => String(x || '').replace(/\{date\}/g, date);
     const unit = (n, one, many) => (n === 1 ? one : many);
@@ -287,32 +287,6 @@ ${siteBase()}#/join
     blocks.push(split(c.day, ['اليوم', dayShort(c.now)]));
     blocks.push(split(c.week, ['منذ بداية الأسبوع', `تراكمي من يوم الأحد ${dayShort(c.w0 + 36e5 * 6)} حتى اليوم`]));
     blocks.push(split(c.month, ['منذ بداية الشهر', `تراكمي من الأول من الشهر (${dayShort(c.m0 + 36e5 * 6)}) حتى اليوم`]));
-    // فرص التدريب العامة التي نشرتها الإدارة اليوم: بتفاصيلها في الرسالة نفسها ليطّلع عليها المدرب دون دخول حسابه
-    if (kind !== 'stats') {
-    const adsToday = Opps.approved().filter(o => (o.ts || 0) >= c.t0 && (o.ts || 0) <= c.now + 6e4), plainTxt = x => String(x || '').replace(/\*\*|\[\[|\]\]/g, '').replace(/\s*\n\s*/g, '\n').trim();
-    if (adsToday.length) {
-      blocks.push({ t: 'h', text: `📢 فرص تدريب عامة نشرتها الإدارة اليوم (${num(adsToday.length)})`, align: 'start' });
-      adsToday.forEach(o => {
-        const u = safeUrl(o.url), d = plainTxt(o.desc), wa = /^\d{10,15}$/.test(o.wa || '') ? `https://wa.me/${o.wa}` : '';
-        blocks.push({ t: 'box', text: [`**${plainTxt(o.title)}**${o.kind === 'tender' ? ' [[منافسة حكومية]]' : ''}`,
-          [o.org, o.deadline ? `آخر موعد: **${dayShort(o.deadline)}**` : ''].filter(Boolean).join(' · '),
-          d,
-          [u ? `[فتح الإعلان الأصلي](${u})` : '', wa ? `[واتساب](${wa})` : '', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(o.email || '') ? `[${o.email}](mailto:${o.email})` : ''].filter(Boolean).join('  ·  ')].filter(Boolean).join('\n') });
-      });
-    }
-    // طلبات الجهات («اطلب مدرباً») التي أعادت الإدارة توجيهها لكل المدربين اليوم؛ بيانات تواصل الجهة لا تظهر إلا إن اختارت الإدارة إظهارها عند التوجيه
-    const reqToday = Store.list('broadcasts').filter(b => b && b.topic && (b.ts || 0) >= c.t0 && (b.ts || 0) <= c.now + 6e4).sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    if (reqToday.length) {
-      blocks.push({ t: 'h', text: `📥 طلبات تدريب من الجهات اليوم (${num(reqToday.length)})`, align: 'start' });
-      reqToday.forEach(b => {
-        const hasC = b.contact && (b.phone || b.email || b.person), wa = hasC && b.phone ? waLink(b.phone, `السلام عليكم ${b.person || ''}، معك مدرب من منصة مدرّبون سعوديّون بخصوص طلبكم: ${b.topic}`) : '';
-        blocks.push({ t: 'box', text: [`**${plainTxt(b.org) || 'جهة تدريبية'}**`, `**الموضوع:** ${plainTxt(b.topic)}`,
-          [b.spec ? `**التخصص:** ${specName(b.spec)}` : '', b.region ? `**المنطقة:** ${regionName(b.region)}` : '', b.size ? `**${plainTxt(b.size)}** متدرب` : '', b.lang ? `**اللغة:** ${trainLang(b.lang)}` : '', b.when ? `**الموعد:** ${plainTxt(b.when)}` : ''].filter(Boolean).join(' · '),
-          b.msg ? plainTxt(b.msg) : '', b.note ? `ملاحظة الإدارة: ${plainTxt(b.note)}` : '',
-          hasC ? `للتواصل: ${[plainTxt(b.person), b.phone ? plainTxt(b.phone) : '', b.email ? plainTxt(b.email) : ''].filter(Boolean).join(' · ')}${wa ? `  ·  [واتساب](${wa})` : ''}` : 'للترشح لهذا الطلب افتح حسابك أو تواصل مع إدارة المنصة.'].filter(Boolean).join('\n') });
-      });
-    }
-    }
     blocks.push({ t: 'h', text: '💼 وظائف التدريب المنشورة', align: 'start' });
     blocks.push({ t: 'stat', num: num(c.jobWeek), text: `${unit(c.jobWeek, 'وظيفة تدريب منشورة', 'وظائف تدريب منشورة')} هذا الأسبوع`, note: 'تراكمي من يوم الأحد حتى اليوم' });
     blocks.push({ t: 'stat', num: num(c.jobMonth), text: `${unit(c.jobMonth, 'وظيفة تدريب منشورة', 'وظائف تدريب منشورة')} منذ بداية الشهر`, note: 'تراكمي من الأول من الشهر حتى اليوم' });
@@ -323,7 +297,7 @@ ${siteBase()}#/join
     if (wa && waLink(wa)) blocks.push({ t: 'btn', text: 'تواصل معنا عبر واتساب', url: waLink(wa, 'السلام عليكم، فقدت رمز الدخول إلى حسابي في منصة مدرّبون سعوديّون وأرغب بإعادة إرساله.'), align: 'center' });
     blocks.push({ t: 'hr' });
     blocks.push({ t: 'p', text: sub(outro), align: 'start' });
-    return { subject: sub(subject), blocks, atts: [], counts: c, campaign: `daily-${kind === 'stats' ? 'stats-' : ''}${new Date(c.now + 3 * 36e5).toISOString().slice(0, 10)}` };
+    return { subject: sub(subject), blocks, atts: [], counts: c, campaign: `daily-${new Date(c.now + 3 * 36e5).toISOString().slice(0, 10)}` };
   }
   window.mailDaily = function (body) {
     const D = window.__dailyUI = window.__dailyUI || { doc: null }, S = { ...dailyGet(), ...Object.fromEntries(['subject', 'intro', 'outro', 'exclude'].filter(k => D[k] != null).map(k => [k, D[k]])) };
@@ -332,9 +306,7 @@ ${siteBase()}#/join
       <p class="small muted">اضغط «توليد» لتحصل على رسالة بأعداد محدّثة لحظة التوليد: <b>الفرص التدريبية</b> المنشورة اليوم، ومنذ بداية الأسبوع (تراكمي من يوم الأحد)، ومنذ بداية الشهر (من الأول)، ولكل رقم تفصيله: «إعلانات فرص تدريب عامة» (نشرتها الإدارة) و«طلبات تواصل مخصصة» (طلبات الجهات إلى الإدارة أو إلى مدربين محددين)، و<b>وظائف التدريب</b> المنشورة هذا الأسبوع ومنذ بداية الشهر، مع إرشادات الدخول وزر واتساب المنصة. ثم انسخها بتصميمها والصقها في Gmail، وانسخ إيميلات المدربين المنشورة صفحاتهم للصقها في خانة المستلمين (يفضّل «نسخة مخفية BCC»).</p>
       <div class="banner info"><i class="fa-solid fa-clock"></i><span>يمكن أن تُنشأ هذه الرسالة تلقائياً كل يوم الساعة <b>7 مساءً</b> بتوقيت الرياض كمسودة في Gmail حساب المنصة (بإيميلات المدربين في BCC) عبر ملف <code>Daily.gs</code> في Apps Script (انظر <code>integrations/google-apps-script/README.md</code>). الرسالة هنا هي نفسها بأعداد اللحظة.</span></div>
       <div class="bl-bar"><button class="btn primary" id="dl-gen"><i class="fa-solid fa-wand-magic-sparkles"></i> توليد الرسالة</button>
-        <button class="btn" id="dl-em"><i class="fa-solid fa-at"></i> إيميلات الرسالة ١: المشتركون ومن في التجربة (<span class="num" id="dl-n">${dailyEmails().length}</span>)</button>
-        <button class="btn" id="dl-emx"><i class="fa-solid fa-at"></i> إيميلات الرسالة ٢: من انتهت تجربتهم (<span class="num" id="dl-nx">${dailyEmails('expired').length}</span>)</button></div>
-      <div class="banner info" style="margin-top:10px"><i class="fa-solid fa-envelopes-bulk"></i><span>تُجهَّز كل يوم <b>رسالتان</b> كمسودتين في Gmail: <b>١</b> الفرص نفسها (إعلانات الإدارة وطلبات الجهات الموجّهة) مع الإحصاءات، للمدربين المشتركين ومن لم تنتهِ تجربتهم · <b>٢</b> الإحصاءات فقط، لمن انتهت تجربتهم ولم يؤكدوا اشتراكهم. الإيميلات في BCC.</span></div>
+        <button class="btn" id="dl-em"><i class="fa-solid fa-at"></i> نسخ إيميلات المدربين المنشورين (<span class="num" id="dl-n">${dailyEmails().length}</span>)</button></div>
       <div id="dl-opt" class="small muted" style="margin-top:10px"></div>
       <div id="dl-out" style="margin-top:12px"></div>
       <details style="margin-top:12px"><summary style="cursor:pointer"><b><i class="fa-solid fa-pen"></i> النصوص الثابتة (الموضوع والمقدمة والخاتمة)</b></summary>
@@ -365,13 +337,10 @@ ${siteBase()}#/join
     };
     drawOpt();
     $('#dl-save', body).onclick = () => { const r = read(); Object.assign(D, r); Store.set('settings/daily', r); $('#dl-n', body).textContent = dailyEmails().length; drawOpt(); toast('تم الحفظ'); };
-    const copyEmails = kind => { const l = dailyEmails(kind === 'stats' ? 'expired' : 'open'); if (!l.length) return toast('لا توجد إيميلات في هذه المجموعة', 'error'); copyText(l.join(', '), `نُسخ ${l.length} إيميلاً، الصقها في خانة المستلمين (BCC) في Gmail`); };
-    $('#dl-em', body).onclick = () => copyEmails('opps'); $('#dl-emx', body).onclick = () => copyEmails('stats');
-    const show = (doc, kind = 'opps') => {
-      D.kind = kind;
+    $('#dl-em', body).onclick = () => { const l = dailyEmails(); if (!l.length) return toast('لا توجد إيميلات لمدربين منشورة صفحاتهم', 'error'); copyText(l.join(', '), `نُسخ ${l.length} إيميلاً، الصقها في خانة المستلمين (BCC) في Gmail`); };
+    const show = doc => {
       const vars = { name: '', first: 'الزميل', loginUrl: `${siteBase()}#/login`, siteUrl: siteBase(), profileUrl: siteBase() }, html = mailHtml(doc, vars, mailOpts()), htmlF = mailHtml(doc, vars, mailOptsFinal()), c = doc.counts;
-      $('#dl-out', body).innerHTML = `<div class="chips" style="margin-bottom:10px"><button type="button" class="chip ${kind === 'opps' ? 'on' : ''}" data-dk="opps">الرسالة ١: الفرص + الإحصاءات (${dailyEmails().length} مستلم)</button><button type="button" class="chip ${kind === 'stats' ? 'on' : ''}" data-dk="stats">الرسالة ٢: الإحصاءات فقط (${dailyEmails('expired').length} مستلم)</button></div>
-        <div class="small" style="margin-bottom:8px"><b>الموضوع:</b> ${esc(doc.subject)}<br><span class="muted">الأعداد وقت التوليد (${esc(dayLong(c.now))}): فرص اليوم <b class="num">${c.day.n}</b> (إعلانات ${c.day.ads} + طلبات ${c.day.ask}) · الأسبوع <b class="num">${c.week.n}</b> (${c.week.ads} + ${c.week.ask}) · الشهر <b class="num">${c.month.n}</b> (${c.month.ads} + ${c.month.ask}) · وظائف الأسبوع <b class="num">${c.jobWeek}</b> · الشهر <b class="num">${c.jobMonth}</b></span></div>
+      $('#dl-out', body).innerHTML = `<div class="small" style="margin-bottom:8px"><b>الموضوع:</b> ${esc(doc.subject)}<br><span class="muted">الأعداد وقت التوليد (${esc(dayLong(c.now))}): فرص اليوم <b class="num">${c.day.n}</b> (إعلانات ${c.day.ads} + طلبات ${c.day.ask}) · الأسبوع <b class="num">${c.week.n}</b> (${c.week.ads} + ${c.week.ask}) · الشهر <b class="num">${c.month.n}</b> (${c.month.ads} + ${c.month.ask}) · وظائف الأسبوع <b class="num">${c.jobWeek}</b> · الشهر <b class="num">${c.jobMonth}</b></span></div>
         <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:8px"><button class="btn primary" id="dl-copy"><i class="fa-regular fa-copy"></i> نسخ الرسالة بتصميمها (للصقها في Gmail)</button>
           <button class="btn" id="dl-subj"><i class="fa-solid fa-heading"></i> نسخ الموضوع</button><button class="btn" id="dl-html"><i class="fa-solid fa-code"></i> نسخ كود HTML</button>
           <button class="btn" id="dl-em2"><i class="fa-solid fa-at"></i> نسخ إيميلات المدربين</button></div>
@@ -380,10 +349,9 @@ ${siteBase()}#/join
       $('#dl-copy', body).onclick = async () => toast((await copyRich(htmlF, mailPlain(doc, vars))) ? 'نُسخت الرسالة بتصميمها: افتح Gmail والصقها (Ctrl+V) في نص الرسالة' : 'تعذّر النسخ تلقائياً: حدّد المعاينة وانسخها يدوياً', 'ok');
       $('#dl-subj', body).onclick = () => copyText(doc.subject, 'نُسخ الموضوع');
       $('#dl-html', body).onclick = () => copyText(htmlF, 'نُسخ كود HTML');
-      $('#dl-em2', body).onclick = () => copyEmails(kind);
-      $$('[data-dk]', body).forEach(b => b.onclick = () => show(D.docs[b.dataset.dk], b.dataset.dk));
+      $('#dl-em2', body).onclick = () => $('#dl-em', body).click();
     };
-    $('#dl-gen', body).onclick = () => { const r = read(); Object.assign(D, r); D.docs = { opps: buildDaily(r, 'opps'), stats: buildDaily(r, 'stats') }; show(D.docs[D.kind || 'opps'], D.kind || 'opps'); };
-    if (D.docs) show(D.docs[D.kind || 'opps'], D.kind || 'opps');
+    $('#dl-gen', body).onclick = () => { const r = read(); Object.assign(D, r); D.doc = buildDaily(r); show(D.doc); };
+    if (D.doc) show(D.doc);
   };
 })();
