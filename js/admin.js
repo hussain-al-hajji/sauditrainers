@@ -683,12 +683,7 @@ function aRequests(main) {
       <button class="btn primary" id="ex-go"><i class="fa-solid fa-file-csv"></i> تصدير CSV (إعلانات الإدارة + طلبات الجهات)</button></div>
       <p class="muted small" style="margin:4px 0 0">ملف واحد بصيغة موحّدة لكل ما نُشر خلال الشهر المختار: إعلانات الإدارة وطلبات «اطلب مدرباً» وطلبات التواصل المباشر، بلا بيانات تواصل شخصية.</p>
       <hr style="border:0;border-top:1px solid var(--line,#e0e8d8);margin:14px 0">
-      ${(() => { const A = Store.get('settings/showcaseAuto') || {}, L = A.lastRun || {}; return `<div class="bl-bar"><b><i class="fa-solid fa-wand-magic-sparkles"></i> النشر التلقائي لـ«من طلبات هذا الشهر»</b>
-        <label class="chk"><input type="checkbox" id="sca-on" ${A.off ? '' : 'checked'}><span>مفعّل</span></label>
-        ${Automation.on ? '<button class="btn sm" id="sca-run"><i class="fa-solid fa-rotate"></i> جرد ونشر الآن</button>' : ''}
-        ${autoKeys().length ? `<button class="btn sm ghost" id="sca-clr" style="color:var(--bad)"><i class="fa-solid fa-broom"></i> حذف ما نُشر تلقائياً (${autoKeys().length})</button>` : ''}</div>
-        <p class="muted small" style="margin:4px 0 0">كل 5 أيام يجرد السكربت الفرص والطلبات المنشورة حديثاً (إعلانات الإدارة، و«اطلب مدرباً»، وطلبات التواصل المباشر، بكل حالاتها)، فيحلّلها ويصنّفها في فئات مجالات تدريبية (مثل «مهارات التواصل والتأثير») بتخصصاتها وأعداد فرص كل فئة، وينشرها هنا في «من طلبات هذا الشهر» وفي النشرة الشهرية، دون بيانات تواصل ولا أسماء جهات. يمكنك تعديل أي بطاقة أو حذفها من الأسفل.</p>
-        <p class="small" style="margin:6px 0 0">${L.ts ? `آخر جرد: <b>${esc(ago(L.ts))}</b> · ${L.status === 'ok' ? `جُرد <b class="num">${Number(L.items) || 0}</b> فرصة ← <b class="num">${Number(L.added) || 0}</b> فئة جديدة و<b class="num">${Number(L.updated) || 0}</b> محدَّثة${L.skipped ? ` · <b class="num">${Number(L.skipped)}</b> غير مصنّف` : ''} ${L.mode === 'ai' ? '(بتحليل Claude)' : L.mode === 'rules' ? '(بالكلمات المفتاحية؛ أضف ANTHROPIC_API_KEY في Script Properties لتحليل أدق)' : ''}${L.warn ? ` <span class="pill warn">${esc(L.warn)}</span>` : ''}` : `<span class="pill bad">فشل: ${esc(L.error || '')}</span>`}` : '<span class="muted">لم يعمل بعد: انسخ Showcase.gs إلى Apps Script وشغّل installShowcaseTrigger مرة واحدة.</span>'}</p>`; })()}
+      ${autoKeys().length ? `<div class="banner warn" style="margin-top:12px"><i class="fa-solid fa-broom"></i><span>يوجد <b class="num">${autoKeys().length}</b> بطاقة نُشرت تلقائياً بتجربة سابقة أُلغيت.</span><button class="btn sm ghost" id="sca-clr" style="color:var(--bad)">حذفها</button></div>` : ''}
       <hr style="border:0;border-top:1px solid var(--line,#e0e8d8);margin:14px 0">
       <div class="bl-bar"><b><i class="fa-solid fa-file-arrow-up"></i> رفع ملف العناوين المحلَّلة ونشرها في «من طلبات هذا الشهر»</b>
         <button class="btn primary" id="sup"><i class="fa-solid fa-file-arrow-up"></i> رفع ملف (CSV أو نص)</button><button class="btn sm ghost" id="stpl"><i class="fa-solid fa-file-arrow-down"></i> تنزيل القالب</button>
@@ -737,12 +732,10 @@ function aRequests(main) {
     </details>`;
   Opps.adminOpps($('#rq-adm', main), () => aRequests(main));
   $('#ex-go', main).onclick = () => Opps.exportAll($('#ex-m', main).value, all);
-  $('#sca-on', main) && ($('#sca-on', main).onchange = e => { Store.update('settings/showcaseAuto', { off: !e.target.checked }); Security.log(e.target.checked ? 'تفعيل النشر التلقائي لطلبات الشهر' : 'إيقاف النشر التلقائي لطلبات الشهر'); toast(e.target.checked ? 'فُعِّل النشر التلقائي' : 'أُوقف النشر التلقائي'); });
   $('#sca-clr', main) && ($('#sca-clr', main).onclick = async () => {
-    const auto = autoKeys(); if (!auto.length || !await confirmBox(`حذف ${auto.length} بطاقة نُشرت تلقائياً من «من طلبات هذا الشهر» وإعادة ضبط الجرد؟ (البطاقات المرفوعة يدوياً لا تُمَس). بعدها اضغط «جرد ونشر الآن» لإعادة التصنيف.`, { ok: 'حذف', danger: true })) return;
-    auto.forEach(k => Store.remove(`showcase/${k}`)); Store.update('settings/showcaseAuto', { lastTs: null }); Security.log('حذف البطاقات المنشورة تلقائياً', `${auto.length} بطاقة`); toast(`حُذفت ${auto.length} بطاقة`);
+    const auto = autoKeys(); if (!auto.length || !await confirmBox(`حذف ${auto.length} بطاقة نُشرت تلقائياً من «من طلبات هذا الشهر»؟ (البطاقات المرفوعة يدوياً لا تُمَس).`, { ok: 'حذف', danger: true })) return;
+    auto.forEach(k => Store.remove(`showcase/${k}`)); Store.remove('settings/showcaseAuto'); Security.log('حذف البطاقات المنشورة تلقائياً', `${auto.length} بطاقة`); toast(`حُذفت ${auto.length} بطاقة`);
   });
-  $('#sca-run', main) && ($('#sca-run', main).onclick = async e => { if (!await confirmBox('جرد الفرص والطلبات الجديدة منذ آخر جرد ونشرها الآن في «من طلبات هذا الشهر»؟', { ok: 'جرد ونشر' })) return; e.currentTarget.disabled = true; await Automation.notify('showcase', 'now'); toast('طُلب الجرد، تظهر النتيجة بعد دقيقة تقريباً وتصلك رسالة على بريد المنصة'); });
   const path = k => (k === 'req' ? 'requests' : 'leads');
   $$('[data-wa]', main).forEach(a => a.addEventListener('click', e => {
     if (a.getAttribute('href') === '#') { e.preventDefault(); toast('لا يوجد رقم جوال لهذا المدرب في بياناته الإدارية', 'error'); return; }
