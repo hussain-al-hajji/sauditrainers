@@ -275,7 +275,7 @@ ${siteBase()}#/join
   const dayShort = ts => new Date(ts).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', { day: 'numeric', month: 'long', timeZone: 'Asia/Riyadh' });
   const dailyNorm = x => String(x || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
   const dailyExcluded = (t, email, list) => list.some(l => { l = dailyNorm(l); return l && (l.includes('@') ? l === email : (dailyNorm(t.name).includes(l) || dailyNorm(t.code) === l || dailyNorm(t.id) === l)); });
-  const dailyEmails = () => { const oo = MailOpt.set(), ex = String((window.__dailyUI && window.__dailyUI.exclude != null ? window.__dailyUI.exclude : dailyGet().exclude) || '').split('\n').filter(x => x.trim()); return [...new Set(Store.list('trainers').filter(t => t && t.status === 'active').map(t => { const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && !dailyExcluded(t, e, ex) && !MailOpt.has(e, oo) ? e : ''; }).filter(Boolean))]; };
+  const dailyEmails = () => { const oo = MailOpt.set(), ex = String((window.__dailyUI && window.__dailyUI.exclude != null ? window.__dailyUI.exclude : dailyGet().exclude) || '').split('\n').filter(x => x.trim()); return [...new Set(Store.list('trainers').filter(t => t && t.status === 'active').map(t => { const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); return validEmail(e) && !dailyExcluded(t, e, ex) && !MailOpt.has(e, oo) ? e : ''; }).filter(Boolean))]; };
   function buildDaily({ subject, intro, outro }) {
     const base = siteBase(), c = dailyCounts(), blocks = [], date = dayLong(c.now), wa = (Data.content().contact || {}).whatsapp || window.ST_CONFIG.platformWhatsapp || '';
     const sub = x => String(x || '').replace(/\{date\}/g, date);
@@ -320,7 +320,7 @@ ${siteBase()}#/join
       const oo = MailOpt.set(), exEl = $('#dl-ex', body), ex = String(exEl ? exEl.value : S.exclude || '').split('\n').filter(x => x.trim());
       const rows = [];
       Store.list('trainers').filter(t => t && t.status === 'active').forEach(t => {
-        const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return;
+        const e = String((Store.get(`private/${t.id}`) || {}).email || '').trim().toLowerCase(); if (!validEmail(e)) return;
         if (dailyExcluded(t, e, ex)) rows.push({ n: t.name, e, why: 'مستثنى يدوياً' });
         else if (MailOpt.has(e, oo)) rows.push({ n: t.name, e, why: 'ألغى الاشتراك', h: MailOpt.hash(e) });
       });
