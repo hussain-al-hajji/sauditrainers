@@ -212,10 +212,22 @@ function setAppStatus(a, status, note) {
 const gmailCompose = (to, su, body, cc = '') => `https://mail.google.com/mail/?view=cm&fs=1&authuser=0&to=${encodeURIComponent(to)}${cc ? '&cc=' + encodeURIComponent(cc) : ''}&su=${encodeURIComponent(su)}&body=${encodeURIComponent(body)}`;
 async function sendMailNotice(to, msg, applog) {
   if (!to) { toast('لا يوجد بريد إلكتروني لهذا المسجّل', 'error'); return false; }
+  if (!validEmail(to)) { modal(`<h3><i class="fa-solid fa-triangle-exclamation"></i> البريد المسجّل غير صالح</h3><p>العنوان المسجّل: <b dir="ltr">${esc(to)}</b></p><p class="small muted">فيه رمز أو حرف زائد يمنع وصول الرسالة (مثل علامة + في آخره). صحّح البريد من تبويب «المدربون» ← تعديل (أو تواصل مع صاحبه) ثم أعد الإرسال، أو أرسل له بالواتساب.</p><div class="row end"><button class="btn primary" data-close>حسناً</button></div>`); return false; }
   if (Automation.on) {
-    const id = Store.push('outbox', { to, subject: msg.subject, body: msg.body, ...(msg.html ? { html: msg.html } : {}), ts: Date.now() });
+    // لا نعلن النجاح إلا حين يؤكده السكربت (outbox/<id>.sentAt)؛ الطلب إلى السكربت لا يُرجع نتيجة للمتصفح
+    const id = await Store.pushConfirmed('outbox', { to, subject: msg.subject, body: msg.body, ...(msg.html ? { html: msg.html } : {}), ts: Date.now() });
+    if (!id) { toast('تعذّر حفظ الرسالة في القاعدة، تحقق من الاتصال وأعد المحاولة', 'error'); return false; }
     await Automation.notify('outbox', id);
-    toast('أُرسل الإشعار من بريد المنصة');
+    toast('جارٍ الإرسال من بريد المنصة…');
+    let r = null; for (let i = 0; i < 24 && !(r && (r.sentAt || r.error)); i++) { await new Promise(res => setTimeout(res, 1500)); r = await Store.readOnce(`outbox/${id}`); }
+    if (!(r && r.sentAt)) {
+      const why = r && r.error ? `رفض السكربت الإرسال: <code dir="ltr">${esc(r.error)}</code>` : 'لم يؤكد السكربت الإرسال خلال 36 ثانية.';
+      const m = modal(`<h3><i class="fa-solid fa-triangle-exclamation"></i> لم يُرسَل البريد</h3><p>${why}</p>
+        <p class="small muted">الأسباب المعتادة: لم تُنسخ آخر نسخة من <code>Code.gs</code> إلى Apps Script أو لم تُنشر نسخة جديدة من تطبيق الويب، أو استُنفد رصيد Gmail اليومي، أو انتهت صلاحية دخولك للوحة الإدارة (سجّل خروجاً ودخولاً). افتح Apps Script ثم «التنفيذات» لترى الخطأ.</p>
+        <div class="row" style="gap:8px;flex-wrap:wrap"><a class="btn primary" target="_blank" rel="noopener" href="${esc(gmailCompose(to, msg.subject, msg.body))}"><i class="fa-solid fa-envelope"></i> فتح Gmail لإرسالها يدوياً</a><button class="btn ghost" data-close>إغلاق</button></div>`);
+      return false;
+    }
+    toast('أُرسل الإشعار من بريد المنصة، وسيظهر في «المرسل» (Sent) في Gmail');
   } else {
     window.open(gmailCompose(to, msg.subject, msg.body), '_blank');
     toast('فُتح Gmail في المتصفح برسالة جاهزة - سجّل الدخول ببريد المنصة واضغط إرسال');

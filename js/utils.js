@@ -199,7 +199,8 @@ const addrFirst = (name, hon) => { const t = String(name || '').trim(), m = TITL
 const honOf = (a, t) => (a && a.extra && a.extra.hon) || (t && t.id && ((Store.get(`private/${t.id}/extra`) || {}).hon)) || '';
 const waLink = (p, text = '') => { const d = phoneDigits(p); text = waSafe(text); return d ? `https://wa.me/${d}${text ? '?text=' + encodeURIComponent(text) : ''}` : ''; };
 const validPhone = p => /^9665\d{8}$/.test(phoneDigits(p));
-const validEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(e || '').trim());
+// بريد صالح: اسم محلي بلا + في أوله أو آخره، ونطاق ينتهي بحروف (يرفض مثل «name@hotmail.com+» الذي يمر من فحص أبسط ويفشل عند الإرسال)
+const validEmail = e => /^(?!\+)[A-Za-z0-9._%+-]*[A-Za-z0-9._%-]@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(String(e || '').trim());
 // رابط المنصة الذي يراه المستخدمون: الدومين الرسمي دائماً (siteUrl)، إلا عند تفعيل useCurrentOrigin للاختبار على الرابط المؤقت
 // مفتاح اليوم بتوقيت الرياض (YYYYMMDD) لعدّادات المشاهدات اليومية
 const dayKeyRiyadh = (offsetDays = 0) => new Date(Date.now() + 3 * 3600e3 - offsetDays * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
