@@ -133,6 +133,14 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
   const monthVisits = ym => {
     const g = Store.get(`analytics_ext/monthly/${ym.replace('-', '')}`), ga = g && g.ga && g.ga.mon && g.ga.mon.sessions;
     if (ga != null) return Number(ga) || 0;
+    // الشهر الجاري قبل لقطته (تُحفظ يوم 2 من الشهر التالي): زيارات Google Analytics منذ نهاية الشهر السابق = الإجمالي الحي ناقص تراكم لقطة الشهر السابق، فيتّسق مع «إجمالي زيارات المنصة».
+    // (عدّاد الموقع الذاتي أدناه يقلّ كثيراً عن Google Analytics لأنه لا يحصي من يحجب السكربتات، فلا يُعتمد إلا حين لا توجد لقطة)
+    const cy = ymOfTs(Date.now());
+    if (ym === cy) {
+      const py = (() => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 2, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`; })();
+      const pg = Store.get(`analytics_ext/monthly/${py}`), cum = pg && pg.ga && pg.ga.cum && Number(pg.ga.cum.sessions), P = Store.get('stats/platform') || {};
+      if (cum > 0 && Number(P.sessionsAll) > 0) { const live = (Number(P.sessionsAll) || 0) + Math.max(0, (Number(Store.get('stats/visits')) || 0) - (Number(P.visitsAtSync) || 0)); if (live >= cum) return live - cum; }
+    }
     const days = Store.get('analytics/day') || {}, pre = ym.replace('-', '');
     return Object.keys(days).filter(k => k.startsWith(pre)).reduce((t, k) => t + (Number((days[k] || {}).visits) || 0), 0);
   };
