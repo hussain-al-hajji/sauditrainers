@@ -133,13 +133,14 @@ const WeeklyUI = { from: '', to: '', news: true, ads: true, subject: null, intro
   const monthVisits = ym => {
     const g = Store.get(`analytics_ext/monthly/${ym.replace('-', '')}`), ga = g && g.ga && g.ga.mon && g.ga.mon.sessions;
     if (ga != null) return Number(ga) || 0;
-    // الشهر الجاري قبل لقطته (تُحفظ يوم 2 من الشهر التالي): زيارات Google Analytics منذ نهاية الشهر السابق = الإجمالي الحي ناقص تراكم لقطة الشهر السابق، فيتّسق مع «إجمالي زيارات المنصة».
-    // (عدّاد الموقع الذاتي أدناه يقلّ كثيراً عن Google Analytics لأنه لا يحصي من يحجب السكربتات، فلا يُعتمد إلا حين لا توجد لقطة)
-    const cy = ymOfTs(Date.now());
-    if (ym === cy) {
+    // قبل لقطة الشهر (تُحفظ يوم 2 من الشهر التالي): جلسات الشهر الحيّة من Google Analytics (يحدّثها السكربت مع كل مزامنة، أي كل ساعتين)، ويُضاف للشهر الجاري زيارات اليوم من العدّاد الذاتي، فتكون الأرقام صالحة للنشرة في أي لحظة وفي آخر يوم من الشهر
+    const P = Store.get('stats/platform') || {}, live = P.monthLive && P.monthLive[ym];
+    if (live != null && Number(P.sessionsAll) > 0) return (Number(live) || 0) + (ym === ymOfTs(Date.now()) ? Math.max(0, (Number(Store.get('stats/visits')) || 0) - (Number(P.visitsAtSync) || 0)) : 0);
+    // احتياط قبل تحديث السكربت: الشهر الجاري = الإجمالي الحي ناقص تراكم لقطة الشهر السابق
+    if (ym === ymOfTs(Date.now())) {
       const py = (() => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 2, 1)); return `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`; })();
-      const pg = Store.get(`analytics_ext/monthly/${py}`), cum = pg && pg.ga && pg.ga.cum && Number(pg.ga.cum.sessions), P = Store.get('stats/platform') || {};
-      if (cum > 0 && Number(P.sessionsAll) > 0) { const live = (Number(P.sessionsAll) || 0) + Math.max(0, (Number(Store.get('stats/visits')) || 0) - (Number(P.visitsAtSync) || 0)); if (live >= cum) return live - cum; }
+      const pg = Store.get(`analytics_ext/monthly/${py}`), cum = pg && pg.ga && pg.ga.cum && Number(pg.ga.cum.sessions);
+      if (cum > 0 && Number(P.sessionsAll) > 0) { const tot = (Number(P.sessionsAll) || 0) + Math.max(0, (Number(Store.get('stats/visits')) || 0) - (Number(P.visitsAtSync) || 0)); if (tot >= cum) return tot - cum; }
     }
     const days = Store.get('analytics/day') || {}, pre = ym.replace('-', '');
     return Object.keys(days).filter(k => k.startsWith(pre)).reduce((t, k) => t + (Number((days[k] || {}).visits) || 0), 0);
